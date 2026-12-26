@@ -5,13 +5,15 @@
 
   var STRIDE = 24;
   var PLANE_LEN = 0.68;             // 水平 FOV ≈ 68.4°
+  var PITCH_MAX = 205;              // 俯仰上限（以 712 高为基准的像素偏移，约 ±16°）
+  var PITCH_SENS = 1.35;            // 垂直视角：每鼠标计数 = 1.35 × sens 像素
   var CHAR_CELL = { '#': 1, 'S': 2, 'M': 3, 'I': 4, 'D': 5, 'L': 6, 'X': 7 };
   var CELL_DOOR = 5, CELL_LOCK = 6, CELL_EXIT = 7;
 
   var ENEMY = {
-    knight: { name: '亡灵骑士', hp: 70, speed: 1.62, dmg: 11, range: 1.3, atkCd: 0.95, windup: 0.24, scale: 0.97, radius: 0.3, score: 100, sight: 12, alert: 4.5 },
-    mage: { name: '秘法术士', hp: 56, speed: 1.2, dmg: 14, range: 0, atkCd: 2.35, windup: 0.42, scale: 0.98, radius: 0.28, score: 150, sight: 13, alert: 3.5, ranged: true, keep: 6.5, shotSpeed: 3.4 },
-    boss: { name: '深渊领主', hp: 760, speed: 1.3, dmg: 24, range: 1.85, atkCd: 1.25, windup: 0.36, scale: 1.62, radius: 0.46, score: 1000, sight: 20, alert: 30, ranged: true, keep: 3.2, shotSpeed: 3.9, boss: true }
+    knight: { name: '亡灵骑士', hp: 120, speed: 2.02, dmg: 16, range: 1.42, atkCd: 0.8, windup: 0.21, scale: 0.97, radius: 0.3, score: 120, sight: 13, alert: 5.5 },
+    mage: { name: '秘法术士', hp: 96, speed: 1.45, dmg: 19, range: 0, atkCd: 1.75, windup: 0.36, scale: 0.98, radius: 0.28, score: 180, sight: 14, alert: 4.5, ranged: true, keep: 7.0, shotSpeed: 4.2 },
+    boss: { name: '深渊领主', hp: 1250, speed: 1.55, dmg: 34, range: 1.95, atkCd: 1.0, windup: 0.3, scale: 1.62, radius: 0.46, score: 1500, sight: 20, alert: 30, ranged: true, keep: 3.1, shotSpeed: 4.35, boss: true }
   };
 
   var WEAPON = {
@@ -111,7 +113,7 @@
       kind: kind, def: d, x: x, y: y, hp: d.hp, maxHp: d.hp, id: id, alerted: false, state: 'idle',
       atkCd: 0.6 + rnd() * 0.6, windup: -1, hurt: 0, frameT: rnd() * 3, moving: false, dead: false,
       swing: 0, swingT: 0,
-      strafe: id % 2 ? 1 : -1, strafeT: 1 + rnd() * 2, volley: 0
+      strafe: id % 2 ? 1 : -1, strafeT: 1 + rnd() * 2, volley: 0, atkType: 'volley'
     };
   };
 
@@ -122,8 +124,8 @@
       levelKills: 0, levelTime: 0, levelShots: 0, levelHits: 0
     };
     this.player = {
-      x: 1.5, y: 1.5, yaw: 0, hp: 100, maxHp: 100,
-      pistolAmmo: 40, maxPistol: 90, shells: 0, maxShells: 30,
+      x: 1.5, y: 1.5, yaw: 0, pitch: 0, hp: 100, maxHp: 100,
+      pistolAmmo: 32, maxPistol: 90, shells: 0, maxShells: 30,
       hasShotgun: false, hasKey: false, weapon: 'pistol',
       cooldown: 0, flash: 0, recoil: 0, switchT: 0, pendingWeapon: null,
       hurtFlash: 0, hurtDir: 0, healFlash: 0, bob: 0, bobAmt: 0, kickPitch: 0, stepT: 0
@@ -137,7 +139,7 @@
     this.levelIdx = idx;
     var lvl = this.parseLevel(def, false);
     var p = this.player;
-    p.x = lvl.spawn.x; p.y = lvl.spawn.y; p.yaw = 0; p.hasKey = false;
+    p.x = lvl.spawn.x; p.y = lvl.spawn.y; p.yaw = 0; p.pitch = 0; p.hasKey = false;
     p.cooldown = 0; p.flash = 0; p.recoil = 0; p.switchT = 0; p.pendingWeapon = null;
     p.hurtFlash = 0; p.kickPitch = 0;
     this.projectiles = []; this.particles = []; this.msg = [];
@@ -155,7 +157,7 @@
 
   Game.prototype.levelClear = function () {
     this.state = 'levelclear';
-    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 20);
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 10);
     if (this.audio) { this.audio.portal(); }
     if (this.onStateChange) this.onStateChange('levelclear');
   };
@@ -163,8 +165,8 @@
     if (this.levelIdx + 1 < RB.Levels.length) {
       // 过关补给
       var p = this.player;
-      p.pistolAmmo = Math.min(p.maxPistol, p.pistolAmmo + 16);
-      if (p.hasShotgun) p.shells = Math.min(p.maxShells, p.shells + 6);
+      p.pistolAmmo = Math.min(p.maxPistol, p.pistolAmmo + 10);
+      if (p.hasShotgun) p.shells = Math.min(p.maxShells, p.shells + 4);
       this.startLevel(this.levelIdx + 1);
     } else {
       this.state = 'victory';
@@ -235,9 +237,11 @@
     run.time += dt; run.levelTime += dt;
     dt = Math.min(dt, 0.05);
 
-    /* --- 转向 --- */
+    /* --- 转向 / 俯仰 --- */
     var sens = inp.sens || 1;
     p.yaw += inp.turnX * 0.0024 * sens + inp.turnKey * 2.3 * dt;
+    var dp = (inp.turnY || 0) * PITCH_SENS * sens + (inp.turnKeyY || 0) * 150 * dt;
+    if (dp !== 0) p.pitch = clamp(p.pitch - dp, -PITCH_MAX, PITCH_MAX);
 
     /* --- 移动 --- */
     var mvF = (inp.fwd ? 1 : 0) - (inp.back ? 1 : 0);
@@ -352,6 +356,17 @@
       this.hitT = this.time;
       if (!killedNow && this.audio) this.audio.hit(false);
     }
+    /* 枪声会惊动附近的敌人，不能再站在门口逐个点杀 */
+    var noiseR = wk.key === 'shotgun' ? 11 : 8, firstAlert = false;
+    for (var ni = 0; ni < lvl.enemies.length; ni++) {
+      var ne = lvl.enemies[ni];
+      if (ne.dead || ne.alerted) continue;
+      var ndx = ne.x - p.x, ndy = ne.y - p.y;
+      if (ndx * ndx + ndy * ndy <= noiseR * noiseR) {
+        ne.alerted = true; ne.state = 'chase';
+        if (!firstAlert) { firstAlert = true; if (this.audio) this.audio.enemyAlert(ne.kind); }
+      }
+    }
   };
 
   Game.prototype.damageEnemy = function (e, dmg, dx, dy, dist) {
@@ -458,19 +473,22 @@
         } else continue;
       }
 
+      var enr = !!d.boss && e.hp < e.maxHp * 0.45;   //  Boss 血量低于 45% 进入狂暴
+
       /* 攻击前摇 */
       if (e.windup >= 0) {
         e.windup -= dt;
         e.moving = false;
         if (e.windup <= 0) {
           e.windup = -1;
-          if (d.ranged) {
+          var meleeBoss = e.kind === 'boss' && e.atkType === 'melee';
+          if (d.ranged && !meleeBoss) {
             // 发射火球
             if (e.kind === 'boss') {
-              var n = 5, spreadB = 0.42;
+              var n = enr ? 7 : 5, spreadB = enr ? 0.72 : 0.5;
               for (var b = 0; b < n; b++) {
                 var ang = Math.atan2(ny, nx) + (b - (n - 1) / 2) * (spreadB / (n - 1));
-                this.spawnFireball(e.x + Math.cos(ang) * 0.55, e.y + Math.sin(ang) * 0.55, ang, d.shotSpeed, 15);
+                this.spawnFireball(e.x + Math.cos(ang) * 0.55, e.y + Math.sin(ang) * 0.55, ang, d.shotSpeed, 20);
               }
             } else {
               var ang2 = Math.atan2(ny, nx);
@@ -478,23 +496,26 @@
             }
             if (this.audio) this.audio.fireball();
           } else {
-            // 近战命中判定
+            // 近战命中判定（含 Boss 巨爪）
             if (this.audio) this.audio.enemySwing();
             if (dist < d.range + 0.55 && los) this.hurtPlayer(d.dmg, e);
           }
-          e.swingT = d.boss ? 0.46 : (e.kind === 'mage' ? 0.3 : 0.26);
+          e.swingT = d.boss ? (meleeBoss ? 0.4 : 0.46) : (e.kind === 'mage' ? 0.3 : 0.26);
           e.swing = e.swingT;
-          e.atkCd = d.atkCd * (0.85 + rnd() * 0.3);
+          e.atkCd = d.atkCd * (enr ? 0.72 : 1) * (0.85 + rnd() * 0.3);
         }
         continue;
       }
 
       /* 攻击触发 */
-      if (d.ranged) {
-        var wantShoot = los && dist < (d.boss ? 15 : 12.5) && e.atkCd <= 0;
-        if (wantShoot && dist > 1.6) { e.windup = d.windup; e.frameT = 0; continue; }
+      if (d.boss) {
+        if (los && dist < d.range && e.atkCd <= 0) { e.atkType = 'melee'; e.windup = d.windup * 0.8; e.frameT = 0; continue; }
+        if (los && dist < 15 && dist >= 1.6 && e.atkCd <= 0) { e.atkType = 'volley'; e.windup = d.windup; e.frameT = 0; continue; }
+      } else if (d.ranged) {
+        var wantShoot = los && dist < 12.5 && e.atkCd <= 0;
+        if (wantShoot && dist > 1.6) { e.atkType = 'volley'; e.windup = d.windup; e.frameT = 0; continue; }
       } else {
-        if (los && dist < d.range && e.atkCd <= 0) { e.windup = d.windup; e.frameT = 0; continue; }
+        if (los && dist < d.range && e.atkCd <= 0) { e.atkType = 'melee'; e.windup = d.windup; e.frameT = 0; continue; }
       }
 
       /* 移动 */
@@ -531,7 +552,7 @@
       var ml = Math.sqrt(mvx * mvx + mvy * mvy);
       if (ml > 0.01) {
         if (ml > 1) { mvx /= ml; mvy /= ml; }
-        var sp = d.speed * dt * (e.atkCd > 0 && !d.ranged ? 0.75 : 1);
+        var sp = d.speed * (enr ? 1.15 : 1) * dt * (e.atkCd > 0 && !d.ranged ? 0.75 : 1);
         var oldX = e.x, oldY = e.y;
         // 不要走进玩家身体
         var ddx = p.x - e.x, ddy = p.y - e.y, dd = Math.sqrt(ddx * ddx + ddy * ddy) || 0.001;
@@ -608,7 +629,7 @@
       f.life -= dt;
       var nx = f.x + f.vx * dt, ny = f.y + f.vy * dt;
       var cx = Math.floor(nx), cy = Math.floor(ny);
-      var hitWall = cx < 0 || cy < 0 || (cells[cy * STRIDE + cx] || 1) > 0;
+      var hitWall = cx < 0 || cy < 0 || cx >= STRIDE || cy >= this.lvl.h || cells[cy * STRIDE + cx] > 0;
       var hitPlayer = false;
       if (!hitWall) {
         var dx = nx - p.x, dy = ny - p.y;
@@ -661,13 +682,13 @@
       if (dx * dx + dy * dy > 0.55 * 0.55) continue;
       if (it.kind === 'health') {
         if (p.hp >= p.maxHp) continue;
-        p.hp = Math.min(p.maxHp, p.hp + 30); p.healFlash = 1;
-        this.say('治疗药水  +30 生命', 'good');
+        p.hp = Math.min(p.maxHp, p.hp + 20); p.healFlash = 1;
+        this.say('治疗药水  +20 生命', 'good');
       } else if (it.kind === 'ammo') {
         if (p.pistolAmmo >= p.maxPistol && (!p.hasShotgun || p.shells >= p.maxShells)) continue;
-        p.pistolAmmo = Math.min(p.maxPistol, p.pistolAmmo + 14);
-        if (p.hasShotgun) p.shells = Math.min(p.maxShells, p.shells + 4);
-        this.say(p.hasShotgun ? '弹药箱  +14 手枪弹  +4 霰弹' : '弹药箱  +14 手枪弹', 'good');
+        p.pistolAmmo = Math.min(p.maxPistol, p.pistolAmmo + 10);
+        if (p.hasShotgun) p.shells = Math.min(p.maxShells, p.shells + 3);
+        this.say(p.hasShotgun ? '弹药箱  +10 手枪弹  +3 霰弹' : '弹药箱  +10 手枪弹', 'good');
       } else if (it.kind === 'shotgun') {
         p.hasShotgun = true; p.shells = Math.min(p.maxShells, p.shells + 8);
         this.say('获得 双管霰弹枪（按 2 切换，也可滚轮切换）', 'good');
@@ -778,7 +799,8 @@
 
   Game.prototype.render = function () {
     var p = this.player;
-    var pitch = p.kickPitch + Math.sin(p.bob * 2) * 1.3 * p.bobAmt;
+    var hs = this.renderer.h / 712;
+    var pitch = ((p.pitch || 0) + p.kickPitch + Math.sin(p.bob * 2) * 1.3 * p.bobAmt) * hs;
     var v = this.buildView(this.lvl, { x: p.x, y: p.y, yaw: p.yaw, pitch: pitch });
     this.renderer.render(v);
   };

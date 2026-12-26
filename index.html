@@ -43,7 +43,7 @@
         <div class="title-rule" aria-hidden="true"><i></i></div>
         <p class="tagline">从零手写的 3D 地牢第一人称射击 · 纯静态 · 零引擎 · 零图片</p>
         <ul class="title-feats" aria-hidden="true">
-          <li><b>三层</b> 地牢探索</li>
+          <li><b>五层</b> 地牢探索</li>
           <li><b>三类</b> 地牢魔物</li>
           <li><b>原生</b> 分辨率渲染</li>
         </ul>
@@ -65,27 +65,28 @@
             <h3>按键</h3>
             <div class="keys">
               <div class="keyrow"><div class="keycaps"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><span>移动 / 侧移（<kbd>Shift</kbd> 疾跑）</span></div>
-              <div class="keyrow"><div class="keycaps"><kbd>鼠标</kbd></div><span>转动视角（点击画面锁定鼠标）</span></div>
+              <div class="keyrow"><div class="keycaps"><kbd>鼠标</kbd></div><span>左右转身，上下抬头 / 低头（点击画面锁定鼠标）</span></div>
               <div class="keyrow"><div class="keycaps"><kbd>左键</kbd></div><span>开火（手枪可按住连发）</span></div>
               <div class="keyrow"><div class="keycaps"><kbd>E</kbd></div><span>开门 / 用钥匙开锁 / 进入传送门</span></div>
               <div class="keyrow"><div class="keycaps"><kbd>1</kbd><kbd>2</kbd><kbd>滚轮</kbd></div><span>切换 符文手枪 / 双管霰弹枪</span></div>
               <div class="keyrow"><div class="keycaps"><kbd>Tab</kbd></div><span>按住查看整层地图</span></div>
               <div class="keyrow"><div class="keycaps"><kbd>←</kbd><kbd>→</kbd></div><span>键盘转向</span></div>
+              <div class="keyrow"><div class="keycaps"><kbd>PgUp</kbd><kbd>PgDn</kbd></div><span>键盘抬头 / 低头</span></div>
               <div class="keyrow"><div class="keycaps"><kbd>Esc</kbd></div><span>暂停 / 继续</span></div>
             </div>
           </div>
           <div class="help-col">
             <h3>生存要点</h3>
             <ul class="tips">
-              <li><b>亡灵骑士</b> 举剑近战——保持距离，用手枪点射头部方向。</li>
-              <li><b>秘法术士</b> 会拉开距离投掷火球，靠近后用霰弹枪压制。</li>
-              <li><b>深渊领主</b> 血厚力沉，避开它的扇形火球齐射，绕柱走位。</li>
-              <li>第二层的锁门需要先在右侧大厅深处找到 <b>黄铜钥匙</b>。</li>
-              <li>火把会照亮周围的墙面与地面——光影是最可靠的路标。</li>
+              <li><b>亡灵骑士</b> 甲厚剑快，近身会被连续劈砍——保持距离，边退边打。</li>
+              <li><b>秘法术士</b> 火球又快又疼，别站在开阔处对射——借石柱遮挡，贴近用霰弹枪压制。</li>
+              <li><b>深渊领主</b> 巨爪近战、五连火球；血量低于一半会狂暴（七连火球、出手更快），绕柱走位。</li>
+              <li>共 <b>五层</b> 地牢。第二至四层的锁门都要先找到 <b>黄铜钥匙</b> 才能通过。</li>
+              <li>枪声会惊动附近的敌人；药水只回复 20 点生命，别浪费。</li>
             </ul>
             <div class="help-note">
               <span class="help-note-t">小提示</span>
-              霰弹枪贴脸伤害最高；打空弹药会自动切换到另一把武器。
+              霰弹枪贴脸伤害最高；打空弹药会自动切换到另一把武器。鼠标上下移动即可抬头 / 低头观察地形。
             </div>
           </div>
         </div>
@@ -105,14 +106,14 @@
           </select>
         </div>
         <div class="setting">
-          <label for="set-sens">鼠标灵敏度 <output id="out-sens">1.00</output></label>
-          <input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" value="1">
+          <label for="set-sens">鼠标灵敏度 <output id="out-sens">0.55</output></label>
+          <input id="set-sens" type="range" min="0.15" max="1.5" step="0.05" value="0.55">
         </div>
         <div class="setting">
           <label for="set-vol">音效音量 <output id="out-vol">70%</output></label>
           <input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.7">
         </div>
-        <p class="setting-note">画质切换会立即生效；设置会保存在本机浏览器中。</p>
+        <p class="setting-note">第二版已把默认灵敏度调慢（旧版保存的灵敏度会自动减半）。画质切换会立即生效；设置会保存在本机浏览器中。</p>
         <div class="card-actions"><button class="btn btn-primary" id="btn-settings-back" type="button"><span>返回</span></button></div>
       </div>
     </section>

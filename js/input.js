@@ -15,7 +15,7 @@
     this.locked = false;
     this.mapHeld = false;
     this.touchMoveX = 0; this.touchMoveY = 0;
-    this.touchLookId = -1; this.touchLastX = 0;
+    this.touchLookId = -1; this.touchLastX = 0; this.touchLastY = 0;
     this.isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     this._bind();
   }
@@ -25,7 +25,7 @@
     var canvas = this.canvas;
     window.addEventListener('keydown', function (e) {
       var c = e.code;
-      if (c === 'Tab' || c === 'Space' || c.indexOf('Arrow') === 0) e.preventDefault();
+      if (c === 'Tab' || c === 'Space' || c.indexOf('Arrow') === 0 || c === 'PageUp' || c === 'PageDown') e.preventDefault();
       if (e.repeat) { self.keys[c] = true; return; }
       self.keys[c] = true;
       if (c === 'KeyE') self.interactPressed = true;
@@ -72,14 +72,15 @@
       if (self.touchLookId === -1) {
         // 左半屏下半部留给摇杆，由摇杆 DOM 自行处理；其余区域拖动看视角
         if (e.clientX - canvas.getBoundingClientRect().left < canvas.clientWidth * 0.42 && e.clientY - canvas.getBoundingClientRect().top > canvas.clientHeight * 0.45) return;
-        self.touchLookId = e.pointerId; self.touchLastX = e.clientX;
+        self.touchLookId = e.pointerId; self.touchLastX = e.clientX; self.touchLastY = e.clientY;
         try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
       }
     });
     canvas.addEventListener('pointermove', function (e) {
       if (e.pointerType !== 'touch' || e.pointerId !== self.touchLookId) return;
       var dx = e.clientX - self.touchLastX; self.touchLastX = e.clientX;
-      self.mouseDX += dx * 2.4;
+      var dy = e.clientY - self.touchLastY; self.touchLastY = e.clientY;
+      self.mouseDX += dx * 2.4; self.mouseDY += dy * 2.4;
     });
     var endLook = function (e) { if (e.pointerId === self.touchLookId) self.touchLookId = -1; };
     canvas.addEventListener('pointerup', endLook);
@@ -112,7 +113,8 @@
     if (Math.abs(this.touchMoveX) > 0.15) { right = right || this.touchMoveX > 0; left = left || this.touchMoveX < 0; }
     return {
       fwd: fwd, back: back, left: left, right: right,
-      turnX: this.mouseDX, turnKey: turnKey,
+      turnX: this.mouseDX, turnY: this.mouseDY,
+      turnKey: turnKey, turnKeyY: (k.PageDown ? 1 : 0) - (k.PageUp ? 1 : 0),
       fireHeld: this.fireHeld, firePressed: this.firePressed,
       interactPressed: this.interactPressed,
       switchTo: this.switchTo, mapHeld: this.mapHeld,

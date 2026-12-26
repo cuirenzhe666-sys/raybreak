@@ -11,12 +11,22 @@
     high: { scale: 1, bilinear: true, label: '高' }
   };
   var MAX_PIXELS = 2400000;
-  var DEF_SETTINGS = { quality: 'high', sens: 1, volume: 0.7 };
+  var SENS_MIN = 0.15, SENS_MAX = 1.5, SENS_DEF = 0.55;
+  var DEF_SETTINGS = { quality: 'high', sens: SENS_DEF, volume: 0.7, _v: 3 };
+  var rawSettings = null;
+  try { rawSettings = JSON.parse(localStorage.getItem('raybreak.settings') || 'null'); } catch (e) { rawSettings = null; }
   var settings = load('raybreak.settings', DEF_SETTINGS);
   if (!QUALITY[settings.quality]) settings.quality = 'high';
-  if (settings.quality === 'mid' && settings._v !== 2) { settings.quality = 'high'; }  /* 旧版“中(640×360)”自动升级到高清档 */
-  settings._v = 2;
-  settings.sens = clampNum(settings.sens, 0.3, 2.5, 1);
+  var oldVer = rawSettings && typeof rawSettings === 'object' ? rawSettings._v : 3;
+  if (oldVer !== 2 && oldVer !== 3 && settings.quality === 'mid') settings.quality = 'high';  /* 旧版“中(640×360)”自动升级到高清档 */
+  if (oldVer !== 3) {
+    /* 第二版：默认灵敏度减半并把上限收窄；旧设置里的 sens 同步折半，避免老玩家仍觉得太快 */
+    if (rawSettings && typeof rawSettings === 'object' && rawSettings.sens !== undefined) {
+      settings.sens = clampNum(rawSettings.sens, 0.3, 2.5, 1) * 0.5;
+    }
+    settings._v = 3;
+  }
+  settings.sens = clampNum(settings.sens, SENS_MIN, SENS_MAX, SENS_DEF);
   settings.volume = clampNum(settings.volume, 0, 1, 0.7);
 
   var best = load('raybreak.best', null);
@@ -142,7 +152,7 @@
       fillStats($('victory-stats'), [
         ['通关用时', fmtTime(game.run.time), 0], ['击杀总数', String(game.run.kills), 0],
         ['命中率', acc2 + '%', 0], ['死亡次数', String(game.run.deaths), 0],
-        ['总得分', String(game.run.score), 1], ['难度评价', game.run.score >= 2600 ? '深渊征服者' : (game.run.score >= 2000 ? '回廊老兵' : '幸存者'), 0]
+        ['总得分', String(game.run.score), 1], ['难度评价', game.run.score >= 4400 ? '深渊征服者' : (game.run.score >= 3600 ? '回廊老兵' : '幸存者'), 0]
       ]);
       var isBest = false;
       if (!best || game.run.score > best.score) { best = { score: game.run.score, time: Math.round(game.run.time), date: Date.now() }; save('raybreak.best', best); isBest = true; }
@@ -266,7 +276,7 @@
         renderer = makeRenderer(); game.renderer = renderer;
         applySettings();
       });
-      $('set-sens').addEventListener('input', function (e) { settings.sens = clampNum(e.target.value, 0.3, 2.5, 1); $('out-sens').textContent = Number(settings.sens).toFixed(2); applySettings(); });
+      $('set-sens').addEventListener('input', function (e) { settings.sens = clampNum(e.target.value, SENS_MIN, SENS_MAX, SENS_DEF); $('out-sens').textContent = Number(settings.sens).toFixed(2); applySettings(); });
       $('set-vol').addEventListener('input', function (e) { settings.volume = clampNum(e.target.value, 0, 1, 0.7); $('out-vol').textContent = Math.round(settings.volume * 100) + '%'; applySettings(); });
 
       /* 触摸控制 */

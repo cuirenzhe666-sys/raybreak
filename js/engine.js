@@ -71,7 +71,8 @@
       lX.push(lo.x); lY.push(lo.y); lZ.push(lo.z === undefined ? 0.6 : lo.z); lR.push(lo.r * lo.i); lG.push(lo.g * lo.i); lB.push(lo.b * lo.i); lK.push(lo.k || 0.35);
     }
 
-    /* ---------------- 地板 & 天花板 ---------------- */
+    /* ---------------- 地板 & 天花板 ----------------
+       以 halfH 为可变地平线分别独立投射：俯仰（抬头/低头）时两侧都不会留下雾带或错位。 */
     var fMips = buildMips(v.floorTex), cMips = buildMips(v.ceilTex);
     var posZ = 0.5 * H;
     var rdx0 = dirX - planeX, rdy0 = dirY - planeY;
@@ -80,8 +81,8 @@
     var invW = 1 / W;
     var planeLen = Math.sqrt(planeX * planeX + planeY * planeY);
 
-    for (var y = halfH + 1; y < H; y++) {
-      var p = y - halfH;
+    function planeRow(y, p, mips, baseMul, flashMul, maxL, texMul) {
+      if (p < 0.5) return;
       var rowDist = posZ / p;
       if (rowDist > 40) rowDist = 40;
       var stepX = rowDist * spanX, stepY = rowDist * spanY;
@@ -89,21 +90,17 @@
       var fxB = fxA + stepX * (W - 1), fyB = fyA + stepY * (W - 1);
       var darkL = ambient / (1 + rowDist * rowDist * K_DARK);
       var fl = flash / (1 + rowDist * rowDist * K_FLASH);
-      var lFloor = darkL + fl; if (lFloor > 1.3) lFloor = 1.3;
-      var lCeil = darkL * 0.72 + fl * 0.8; if (lCeil > 1.2) lCeil = 1.2;
-      var fFloor = lFloor < 1 ? 1 - lFloor : 0;
-      var fCeil = lCeil < 1 ? 1 - lCeil : 0;
-      var frF = fogR * fFloor, fgF = fogG * fFloor, fbF = fogB * fFloor;
-      var frC = fogR * fCeil, fgC = fogG * fCeil, fbC = fogB * fCeil;
-      var rowF = y * W, rowC = (H - 1 - y) * W;
-      var lF = lFloor * 0.95, lC = lCeil;
+      var lum = darkL * baseMul + fl * flashMul; if (lum > maxL) lum = maxL;
+      var ff = lum < 1 ? 1 - lum : 0;
+      var frF = fogR * ff, fgF = fogG * ff, fbF = fogB * ff;
+      var rowOut = y * W;
+      var lF = lum * texMul;
 
       /* mip 选择（按行足迹：每像素跨过的世界距离 × 贴图宽度） */
       var foot = Math.sqrt(stepX * stepX + stepY * stepY) * 256;
       var mlvl = foot > 7.2 ? 3 : (foot > 3.6 ? 2 : (foot > 1.8 ? 1 : 0));
-      var fT = fMips[mlvl] || fMips[fMips.length - 1];
-      var cT = cMips[mlvl] || cMips[cMips.length - 1];
-      var fD = fT.d, cD = cT.d, fS = fT.w, fM = fS - 1, fShift = 8 - mlvl;
+      var fT = mips[mlvl] || mips[mips.length - 1];
+      var fD = fT.d, fS = fT.w, fM = fS - 1;
 
       var ar0 = 0, ag0 = 0, ab0 = 0, ar1 = 0, ag1 = 0, ab1 = 0;
       if (nL) {
@@ -124,7 +121,7 @@
         var txf = fx - Math.floor(fx), tyf = fy - Math.floor(fy);
         var ccx = txf * fS - 0.5, ccy = tyf * fS - 0.5;
         var ix = Math.floor(ccx), iy = Math.floor(ccy);
-        var rr, gg, bb, r2, g2, b2;
+        var rr, gg, bb;
         if (bil) {
           var wx = ((ccx - ix) * 256) | 0, wy = ((ccy - iy) * 256) | 0;
           var x0 = ix & fM, x1 = (ix + 1) & fM, y0 = iy & fM, y1 = (iy + 1) & fM;
@@ -134,29 +131,28 @@
           rr = ((c00 & 255) * w00 + (c10 & 255) * w10 + (c01 & 255) * w01 + (c11 & 255) * w11) >> 16;
           gg = (((c00 >> 8) & 255) * w00 + ((c10 >> 8) & 255) * w10 + ((c01 >> 8) & 255) * w01 + ((c11 >> 8) & 255) * w11) >> 16;
           bb = (((c00 >> 16) & 255) * w00 + ((c10 >> 16) & 255) * w10 + ((c01 >> 16) & 255) * w01 + ((c11 >> 16) & 255) * w11) >> 16;
-          var d00 = cD[i00], d10 = cD[i10], d01 = cD[i01], d11 = cD[i11];
-          r2 = ((d00 & 255) * w00 + (d10 & 255) * w10 + (d01 & 255) * w01 + (d11 & 255) * w11) >> 16;
-          g2 = (((d00 >> 8) & 255) * w00 + ((d10 >> 8) & 255) * w10 + ((d01 >> 8) & 255) * w01 + ((d11 >> 8) & 255) * w11) >> 16;
-          b2 = (((d00 >> 16) & 255) * w00 + ((d10 >> 16) & 255) * w10 + ((d01 >> 16) & 255) * w01 + ((d11 >> 16) & 255) * w11) >> 16;
         } else {
           var tix = (txf * fS) | 0; if (tix > fM) tix = fM;
           var tiy = (tyf * fS) | 0; if (tiy > fM) tiy = fM;
-          var ci = (tiy * fS) | 0; ci += tix;
-          var c = fD[ci], cd = cD[ci];
+          var c = fD[tiy * fS + tix];
           rr = c & 255; gg = (c >> 8) & 255; bb = (c >> 16) & 255;
-          r2 = cd & 255; g2 = (cd >> 8) & 255; b2 = (cd >> 16) & 255;
         }
         var oR = (rr * (lF + ar) + frF) | 0; if (oR > 255) oR = 255;
         var oG = (gg * (lF + ag) + fgF) | 0; if (oG > 255) oG = 255;
         var oB = (bb * (lF + ab) + fbF) | 0; if (oB > 255) oB = 255;
-        buf[rowF + x] = (0xff000000 | (oB << 16) | (oG << 8) | oR) >>> 0;
-        var pR = (r2 * (lC + ar) + frC) | 0; if (pR > 255) pR = 255;
-        var pG = (g2 * (lC + ag) + fgC) | 0; if (pG > 255) pG = 255;
-        var pB = (b2 * (lC + ab) + fbC) | 0; if (pB > 255) pB = 255;
-        buf[rowC + x] = (0xff000000 | (pB << 16) | (pG << 8) | pR) >>> 0;
+        buf[rowOut + x] = (0xff000000 | (oB << 16) | (oG << 8) | oR) >>> 0;
         fx += stepX; fy += stepY;
         ar += dar; ag += dag; ab += dab;
       }
+    }
+
+    if (halfH < H - 1) {
+      var fyStart = halfH + 1; if (fyStart < 0) fyStart = 0;
+      for (var fy = fyStart; fy < H; fy++) planeRow(fy, fy - halfH, fMips, 1, 1, 1.3, 0.95);
+    }
+    if (halfH > 0) {
+      var cyEnd = halfH - 1; if (cyEnd > H - 1) cyEnd = H - 1;
+      for (var cy = 0; cy <= cyEnd; cy++) planeRow(cy, halfH - cy, cMips, 0.72, 0.8, 1.2, 1);
     }
 
     /* ---------------- 墙面（DDA 光线投射） ---------------- */
