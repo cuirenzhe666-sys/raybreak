@@ -31,6 +31,9 @@
       if (c === 'KeyE') self.interactPressed = true;
       else if (c === 'Digit1') self.switchTo = 'pistol';
       else if (c === 'Digit2') self.switchTo = 'shotgun';
+      else if (c === 'Digit3') self.switchTo = 'repeater';
+      else if (c === 'Digit4') self.switchTo = 'staff';
+      else if (c === 'Digit5') self.switchTo = 'mortar';
       else if (c === 'Tab') self.mapHeld = true;
       else if (c === 'KeyP') { if (self.hooks.onPauseKey) self.hooks.onPauseKey(); }
       else if (c === 'Escape') { if (self.hooks.onPauseKey) self.hooks.onPauseKey(); }

@@ -16,10 +16,17 @@
     boss: { name: '深渊领主', hp: 1250, speed: 1.55, dmg: 34, range: 1.95, atkCd: 1.0, windup: 0.3, scale: 1.62, radius: 0.46, score: 1500, sight: 20, alert: 30, ranged: true, keep: 3.1, shotSpeed: 4.35, boss: true }
   };
 
+  /* 武器数据表：所有武器逻辑均由字段驱动；slot 对应数字键 1–5 */
   var WEAPON = {
-    pistol: { key: 'pistol', name: '符文手枪', dmg: 34, rate: 0.3, pellets: 1, spread: 0.012, range: 24, kick: 1.0 },
-    shotgun: { key: 'shotgun', name: '双管霰弹枪', dmg: 13, rate: 0.92, pellets: 9, spread: 0.105, range: 14, kick: 2.6 }
+    pistol:   { key: 'pistol',   name: '符文手枪',   slot: 1, chip: '手枪', ammoKey: 'pistolAmmo', maxKey: 'maxPistol',   own: null,          dmg: 34,  rate: 0.30, pellets: 1, spread: 0.012, range: 24, kick: 1.0,  auto: true,  noise: 8,  snd: 'pistol',   light: [1.2, 1.0, 0.72],  ammoName: '手枪弹', get: 0,  box: 10, clear: 10, empty: '手枪没子弹了' },
+    shotgun:  { key: 'shotgun',  name: '双管霰弹枪', slot: 2, chip: '霰弹', ammoKey: 'shells',     maxKey: 'maxShells',   own: 'hasShotgun',  dmg: 13,  rate: 0.92, pellets: 9, spread: 0.105, range: 14, kick: 2.6,  auto: false, noise: 11, snd: 'shotgun',  light: [1.2, 1.0, 0.72],  ammoName: '霰弹', get: 8,  box: 3,  clear: 4,  empty: '霰弹用完了' },
+    repeater: { key: 'repeater', name: '圣银连弩',   slot: 3, chip: '连弩', ammoKey: 'bolts',      maxKey: 'maxBolts',    own: 'hasRepeater', dmg: 36,  rate: 0.13, pellets: 1, spread: 0.022, range: 22, kick: 0.55, auto: true,  noise: 7,  snd: 'repeater', light: [0.85, 0.95, 1.3], ammoName: '弩箭', get: 24, box: 8,  clear: 8,  empty: '弩箭用完了' },
+    staff:    { key: 'staff',    name: '雷戟法杖',   slot: 4, chip: '法杖', ammoKey: 'charges',    maxKey: 'maxCharges',  own: 'hasStaff',    dmg: 125, rate: 1.25, pellets: 1, spread: 0,     range: 30, kick: 1.7,  auto: false, noise: 12, snd: 'staff',    light: [0.55, 0.85, 1.65], ammoName: '充能', get: 6,  box: 1,  clear: 2,  empty: '法杖蓄能已耗尽', pierce: 0.24 },
+    mortar:   { key: 'mortar',   name: '龙息榴弹铳', slot: 5, chip: '榴弹', ammoKey: 'grenades',   maxKey: 'maxGrenades', own: 'hasMortar',   dmg: 150, rate: 0.95, pellets: 1, spread: 0,     range: 30, kick: 2.2,  auto: false, noise: 12, snd: 'mortar',   light: [1.55, 0.72, 0.3],  ammoName: '榴弹', get: 4,  box: 1,  clear: 1,  empty: '榴弹用完了', splash: 2.3, splashMin: 0.35, shellSpeed: 10.5 }
   };
+  var WEAPON_ORDER = ['pistol', 'shotgun', 'repeater', 'staff', 'mortar'];
+  function ownsWeapon(p, key) { var w = WEAPON[key]; return !!w && (!w.own || !!p[w.own]); }
+  function hasAmmoFor(p, key) { return ownsWeapon(p, key) && p[WEAPON[key].ammoKey] > 0; }
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function rnd() { return Math.random(); }
@@ -92,6 +99,9 @@
         else if (ch === 'h') pickups.push({ kind: 'health', x: cx, y: cy, tex: 'health', scale: 0.36, alive: true });
         else if (ch === 'a') pickups.push({ kind: 'ammo', x: cx, y: cy, tex: 'ammo', scale: 0.38, alive: true });
         else if (ch === 's') pickups.push({ kind: 'shotgun', x: cx, y: cy, tex: 'shotgun', scale: 0.42, alive: true });
+        else if (ch === 'r') pickups.push({ kind: 'repeater', x: cx, y: cy, tex: 'repeater', scale: 0.44, alive: true });
+        else if (ch === 'w') pickups.push({ kind: 'staff', x: cx, y: cy, tex: 'staff', scale: 0.5, alive: true });
+        else if (ch === 'c') pickups.push({ kind: 'mortar', x: cx, y: cy, tex: 'mortar', scale: 0.46, alive: true });
         else if (ch === 'k') pickups.push({ kind: 'key', x: cx, y: cy, tex: 'key', scale: 0.44, alive: true, lift: 0.06 });
         else if (ch === 't') torches.push({ x: cx, y: cy, seed: x * 3.7 + y * 1.3 });
       }
@@ -126,7 +136,8 @@
     this.player = {
       x: 1.5, y: 1.5, yaw: 0, pitch: 0, hp: 100, maxHp: 100,
       pistolAmmo: 32, maxPistol: 90, shells: 0, maxShells: 30,
-      hasShotgun: false, hasKey: false, weapon: 'pistol',
+      bolts: 0, maxBolts: 72, charges: 0, maxCharges: 18, grenades: 0, maxGrenades: 12,
+      hasShotgun: false, hasRepeater: false, hasStaff: false, hasMortar: false, hasKey: false, weapon: 'pistol',
       cooldown: 0, flash: 0, recoil: 0, switchT: 0, pendingWeapon: null,
       hurtFlash: 0, hurtDir: 0, healFlash: 0, bob: 0, bobAmt: 0, kickPitch: 0, stepT: 0
     };
@@ -142,7 +153,7 @@
     p.x = lvl.spawn.x; p.y = lvl.spawn.y; p.yaw = 0; p.pitch = 0; p.hasKey = false;
     p.cooldown = 0; p.flash = 0; p.recoil = 0; p.switchT = 0; p.pendingWeapon = null;
     p.hurtFlash = 0; p.kickPitch = 0;
-    this.projectiles = []; this.particles = []; this.msg = [];
+    this.projectiles = []; this.particles = []; this.msg = []; this.blasts = [];
     this.bossDead = false;
     this.flowT = -1;
     this.prompt = '';
@@ -165,8 +176,11 @@
     if (this.levelIdx + 1 < RB.Levels.length) {
       // 过关补给
       var p = this.player;
-      p.pistolAmmo = Math.min(p.maxPistol, p.pistolAmmo + 10);
-      if (p.hasShotgun) p.shells = Math.min(p.maxShells, p.shells + 4);
+      p.pistolAmmo = Math.min(p.maxPistol, p.pistolAmmo + WEAPON.pistol.clear);
+      if (p.hasShotgun) p.shells = Math.min(p.maxShells, p.shells + WEAPON.shotgun.clear);
+      if (p.hasRepeater) p.bolts = Math.min(p.maxBolts, p.bolts + WEAPON.repeater.clear);
+      if (p.hasStaff) p.charges = Math.min(p.maxCharges, p.charges + WEAPON.staff.clear);
+      if (p.hasMortar) p.grenades = Math.min(p.maxGrenades, p.grenades + WEAPON.mortar.clear);
       this.startLevel(this.levelIdx + 1);
     } else {
       this.state = 'victory';
@@ -230,6 +244,25 @@
   };
 
   /* ---------- 主更新 ---------- */
+  /* 滚轮循环：在已拥有的武器间切换（可带弹药或空枪都可以切过去） */
+  Game.prototype.cycleWeapon = function (dir) {
+    var p = this.player;
+    if (!p || this.state !== 'playing') return;
+    var n = WEAPON_ORDER.length, from = p.pendingWeapon || p.weapon, cur = WEAPON_ORDER.indexOf(from);
+    if (cur < 0) cur = 0;
+    /* 优先切到还有弹药的已拥有武器；全部打空时退而在已拥有武器间循环 */
+    for (var pass = 0; pass < 2; pass++) {
+      for (var k = 1; k < n; k++) {
+        var key = WEAPON_ORDER[(cur + (dir > 0 ? k : -k) + n * 2) % n];
+        if (key === from || !ownsWeapon(p, key)) continue;
+        if (pass === 0 && p[WEAPON[key].ammoKey] <= 0) continue;
+        p.pendingWeapon = key; p.switchT = 0.28;
+        if (this.audio) this.audio.switchWeapon();
+        return;
+      }
+    }
+  };
+
   Game.prototype.update = function (dt, inp) {
     this.time += dt;
     if (this.state !== 'playing') return;
@@ -276,12 +309,14 @@
 
     /* --- 切枪 --- */
     if (inp.switchTo && inp.switchTo !== p.weapon && p.switchT <= 0) {
-      if (inp.switchTo === 'shotgun' && !p.hasShotgun) { this.say('还没有霰弹枪——在关卡里找找看', 'warn'); }
-      else { p.pendingWeapon = inp.switchTo; p.switchT = 0.28; if (this.audio) this.audio.switchWeapon(); }
+      var swDef = WEAPON[inp.switchTo];
+      if (swDef && !ownsWeapon(p, inp.switchTo)) { this.say('还没有' + swDef.name + '——在关卡里找找看', 'warn'); }
+      else if (swDef) { p.pendingWeapon = inp.switchTo; p.switchT = 0.28; if (this.audio) this.audio.switchWeapon(); }
     }
 
     /* --- 开火 --- */
-    if (inp.firePressed || (inp.fireHeld && p.weapon === 'pistol')) this.fire(p);
+    var curWk = WEAPON[p.weapon];
+    if (inp.firePressed || (inp.fireHeld && curWk && curWk.auto)) this.fire(p);
 
     /* --- 交互 --- */
     this.prompt = this.getPrompt();
@@ -304,14 +339,18 @@
   Game.prototype.fire = function (p) {
     if (p.cooldown > 0 || p.switchT > 0) return;
     var wk = WEAPON[p.weapon], S = this.tex.sprites;
-    var ammoKey = p.weapon === 'shotgun' ? 'shells' : 'pistolAmmo';
+    if (!wk) return;
+    var ammoKey = wk.ammoKey;
     if (p[ammoKey] <= 0) {
       if (this.audio) this.audio.empty();
       p.cooldown = 0.25;
-      this.say(p.weapon === 'shotgun' ? '霰弹用完了' : '手枪没子弹了', 'warn');
-      // 自动切换到有弹药的武器
-      if (p.weapon === 'pistol' && p.hasShotgun && p.shells > 0) { p.pendingWeapon = 'shotgun'; p.switchT = 0.28; }
-      else if (p.weapon === 'shotgun' && p.pistolAmmo > 0) { p.pendingWeapon = 'pistol'; p.switchT = 0.28; }
+      this.say(wk.empty, 'warn');
+      // 自动切换到武器栏顺序里下一把有弹药的已拥有武器
+      var ci = WEAPON_ORDER.indexOf(p.weapon);
+      for (var sk = 1; sk < WEAPON_ORDER.length; sk++) {
+        var nk = WEAPON_ORDER[(ci + sk) % WEAPON_ORDER.length];
+        if (nk !== p.weapon && hasAmmoFor(p, nk)) { p.pendingWeapon = nk; p.switchT = 0.28; break; }
+      }
       return;
     }
     p[ammoKey]--;
@@ -319,11 +358,64 @@
     p.flash = 1; p.recoil = Math.min(1.4, p.recoil + wk.kick);
     p.kickPitch = wk.kick * 1.6;
     this.run.shots++; this.run.levelShots++;
-    if (this.audio) this.audio[wk.key === 'shotgun' ? 'shotgun' : 'pistol']();
+    if (this.audio && this.audio[wk.snd]) this.audio[wk.snd]();
     var lvl = this.lvl, cells = lvl.cells, p2 = this;
     var anyHit = false, killedNow = false;
+    var ml = wk.light || [1.2, 1.0, 0.72];
     /* 枪口粒子 */
-    for (var m = 0; m < 3; m++) this.spawnParticle(p.x + Math.cos(p.yaw) * 1.25, p.y + Math.sin(p.yaw) * 1.25, 0.45 + (rnd() - 0.5) * 0.08, S.spark, 0.055, 0.08, 0.7, [1.45, 1.15, 0.75], true);
+    for (var m = 0; m < 3; m++) this.spawnParticle(p.x + Math.cos(p.yaw) * 1.25, p.y + Math.sin(p.yaw) * 1.25, 0.45 + (rnd() - 0.5) * 0.08, S.spark, 0.055, 0.08, 0.7, [ml[0] * 1.2, ml[1] * 1.15, ml[2] * 1.1], true);
+    /* --- 龙息榴弹铳：发射实体榴弹，由 updateProjectiles 处理碰撞与爆炸 --- */
+    if (wk.splash) {
+      var gdx = Math.cos(p.yaw), gdy = Math.sin(p.yaw), gsp = wk.shellSpeed || 10.5;
+      var gx = p.x + gdx * 0.5, gy = p.y + gdy * 0.5;
+      var gcx = Math.floor(gx), gcy = Math.floor(gy);
+      if (gcx < 0 || gcy < 0 || gcx >= STRIDE || gcy >= lvl.h || cells[gcy * STRIDE + gcx] > 0) { gx = p.x + gdx * 0.22; gy = p.y + gdy * 0.22; }
+      this.projectiles.push({ kind: 'grenade', friendly: true, x: gx, y: gy, vx: gdx * gsp, vy: gdy * gsp, dmg: wk.dmg, splash: wk.splash, splashMin: wk.splashMin, life: wk.range / gsp, r: 0.18 });
+      var noiseR = wk.noise || 8, firstAlert = false;
+      this.alertNoise(noiseR);
+      return;
+    }
+    /* --- 雷戟法杖：沿射线穿透，命中所有路径上的敌人直到墙体 --- */
+    if (wk.pierce) {
+      var sdx = Math.cos(p.yaw), sdy = Math.sin(p.yaw);
+      var sWall = rayWall(cells, p.x, p.y, sdx, sdy, wk.range);
+      var hits = [];
+      for (var si = 0; si < lvl.enemies.length; si++) {
+        var se = lvl.enemies[si];
+        if (se.dead) continue;
+        var srx = se.x - p.x, sry = se.y - p.y, st = srx * sdx + sry * sdy;
+        if (st <= 0.2 || st >= sWall) continue;
+        var sperp = Math.abs(-srx * sdy + sry * sdx);
+        if (sperp <= se.def.radius + wk.pierce) hits.push({ e: se, t: st });
+      }
+      hits.sort(function (a, b) { return a.t - b.t; });
+      for (var hi = 0; hi < hits.length; hi++) {
+        var he = hits[hi].e, ht = hits[hi].t;
+        this.damageEnemy(he, wk.dmg, sdx, sdy, ht);
+        anyHit = true;
+        if (he.hp <= 0) killedNow = true;
+        for (var lp = 0; lp < 5; lp++) this.spawnParticle(p.x + sdx * ht + (rnd() - 0.5) * 0.3, p.y + sdy * ht + (rnd() - 0.5) * 0.3, 0.32 + rnd() * 0.34, S.bolt, 0.085 + rnd() * 0.05, 0.2, 1.6, [0.72, 0.9, 1.5], true);
+      }
+      /* 沿射线飞散的蓝色电火花 */
+      var steps = Math.max(4, Math.min(26, Math.floor(sWall * 2.2)));
+      for (var ls = 1; ls <= steps; ls++) {
+        var lt = sWall * ls / (steps + 0.6);
+        this.particles.push({ x: p.x + sdx * lt + (rnd() - 0.5) * 0.05, y: p.y + sdy * lt + (rnd() - 0.5) * 0.05, z: 0.42 + (rnd() - 0.5) * 0.1, vx: (rnd() - 0.5) * 0.5, vy: (rnd() - 0.5) * 0.5, vz: (rnd() - 0.3) * 0.5, life: 0.14 + rnd() * 0.1, maxLife: 0.24, tex: S.bolt, scale: 0.06 + rnd() * 0.05, tint: [0.62, 0.86, 1.6], grav: 0 });
+      }
+      if (this.particles.length > 120) this.particles.splice(0, this.particles.length - 120);
+      if (sWall < wk.range - 0.01) {
+        var shx = p.x + sdx * sWall, shy = p.y + sdy * sWall;
+        for (var hs = 0; hs < 4; hs++) this.spawnParticle(shx - sdx * 0.05, shy - sdy * 0.05, 0.42 + (rnd() - 0.5) * 0.3, S.bolt, 0.085, 0.16, 1.4, [0.7, 0.9, 1.55], true);
+        if (this.audio) this.audio.wallHit();
+      }
+      if (anyHit) {
+        this.run.hits++; this.run.levelHits++;
+        this.hitT = this.time;
+        if (!killedNow && this.audio) this.audio.hit(false);
+      }
+      this.alertNoise(wk.noise || 8);
+      return;
+    }
     for (var pe = 0; pe < wk.pellets; pe++) {
       var a = p.yaw + (rnd() - 0.5) * 2 * wk.spread;
       var dx = Math.cos(a), dy = Math.sin(a);
@@ -357,7 +449,12 @@
       if (!killedNow && this.audio) this.audio.hit(false);
     }
     /* 枪声会惊动附近的敌人，不能再站在门口逐个点杀 */
-    var noiseR = wk.key === 'shotgun' ? 11 : 8, firstAlert = false;
+    this.alertNoise(wk.noise || 8);
+  };
+
+  /* 惊动半径内的敌人；只触发一次警示音 */
+  Game.prototype.alertNoise = function (noiseR) {
+    var p = this.player, lvl = this.lvl, firstAlert = false;
     for (var ni = 0; ni < lvl.enemies.length; ni++) {
       var ne = lvl.enemies[ni];
       if (ne.dead || ne.alerted) continue;
@@ -622,14 +719,78 @@
   Game.prototype.spawnFireball = function (x, y, ang, speed, dmg) {
     this.projectiles.push({ x: x, y: y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg: dmg, life: 5.5, r: 0.2 });
   };
+  /* 范围爆炸：对半径内所有敌人按距离线性衰减伤害（最多 1×，边缘 splashMin×），无自伤 */
+  Game.prototype.explode = function (x, y, radius, dmg, minMul) {
+    var lvl = this.lvl, S = this.tex.sprites, anyHit = false, killedNow = false;
+    for (var i = 0; i < lvl.enemies.length; i++) {
+      var e = lvl.enemies[i];
+      if (e.dead) continue;
+      var dx = e.x - x, dy = e.y - y, d = Math.sqrt(dx * dx + dy * dy);
+      var reach = radius + e.def.radius;
+      if (d > reach) continue;
+      var f = clamp(1 - (1 - minMul) * (d / reach), minMul, 1);
+      this.damageEnemy(e, dmg * f, d > 0.001 ? dx / d : 0, d > 0.001 ? dy / d : 0, d);
+      anyHit = true;
+      if (e.hp <= 0) killedNow = true;
+    }
+    /* 火光与烟尘粒子 */
+    for (var j = 0; j < 18; j++) {
+      var a = rnd() * Math.PI * 2, sp = 0.5 + rnd() * 2.6;
+      this.particles.push({ x: x + Math.cos(a) * rnd() * 0.3, y: y + Math.sin(a) * rnd() * 0.3, z: 0.18 + rnd() * 0.4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 0.3 + rnd() * 1.7, life: 0.26 + rnd() * 0.28, maxLife: 0.54, tex: j % 2 ? S.fireball : S.spark, scale: 0.075 + rnd() * 0.08, tint: j % 3 === 0 ? [1.6, 1.25, 0.62] : [1.6, 0.72, 0.3], grav: 2.0 });
+    }
+    if (this.particles.length > 140) this.particles.splice(0, this.particles.length - 140);
+    this.blasts.push({ x: x, y: y, life: 0.3, max: 0.3, radius: radius });
+    if (this.audio) this.audio.explode();
+    if (anyHit) {
+      this.run.hits++; this.run.levelHits++; this.hitT = this.time;
+      if (!killedNow && this.audio) this.audio.hit(false);
+    }
+    return anyHit;
+  };
   Game.prototype.updateProjectiles = function (dt) {
     var ps = this.projectiles, p = this.player, cells = this.lvl.cells;
+    if (this.blasts) {
+      for (var bi = this.blasts.length - 1; bi >= 0; bi--) {
+        this.blasts[bi].life -= dt;
+        if (this.blasts[bi].life <= 0) this.blasts.splice(bi, 1);
+      }
+    }
     for (var i = ps.length - 1; i >= 0; i--) {
       var f = ps[i];
       f.life -= dt;
       var nx = f.x + f.vx * dt, ny = f.y + f.vy * dt;
       var cx = Math.floor(nx), cy = Math.floor(ny);
       var hitWall = cx < 0 || cy < 0 || cx >= STRIDE || cy >= this.lvl.h || cells[cy * STRIDE + cx] > 0;
+      /* --- 己方榴弹：撞墙 / 贴近敌人 / 到达射程即爆炸 --- */
+      if (f.friendly) {
+        var hitE = false;
+        for (var ei = 0; ei < this.lvl.enemies.length; ei++) {
+          var en = this.lvl.enemies[ei];
+          if (en.dead) continue;
+          var sgx = nx - f.x, sgy = ny - f.y, sl2 = sgx * sgx + sgy * sgy;
+          var tt = sl2 > 0 ? clamp(((en.x - f.x) * sgx + (en.y - f.y) * sgy) / sl2, 0, 1) : 0;
+          var qx = f.x + sgx * tt - en.x, qy = f.y + sgy * tt - en.y;
+          if (Math.sqrt(qx * qx + qy * qy) <= en.def.radius + 0.32) { hitE = true; break; }
+        }
+        if (hitWall || hitE || f.life <= 0) {
+          var bx = nx, by = ny;
+          if (hitWall) {
+            var lo = 0, hi = 1;
+            for (var bi2 = 0; bi2 < 5; bi2++) {
+              var mid = (lo + hi) * 0.5, mx = f.x + (nx - f.x) * mid, my = f.y + (ny - f.y) * mid;
+              var mcx = Math.floor(mx), mcy = Math.floor(my);
+              if (mcx < 0 || mcy < 0 || mcx >= STRIDE || mcy >= this.lvl.h || cells[mcy * STRIDE + mcx] > 0) hi = mid; else lo = mid;
+            }
+            bx = f.x + (nx - f.x) * lo; by = f.y + (ny - f.y) * lo;
+          }
+          this.explode(bx, by, f.splash || 2.3, f.dmg, f.splashMin || 0.35);
+          ps.splice(i, 1);
+          continue;
+        }
+        f.x = nx; f.y = ny;
+        if (rnd() < dt * 46) this.spawnParticle(f.x, f.y, 0.32, this.tex.sprites.fireball, 0.06, 0.22, 0.35, [1.35, 0.6, 0.26], true);
+        continue;
+      }
       var hitPlayer = false;
       if (!hitWall) {
         var dx = nx - p.x, dy = ny - p.y;
@@ -685,13 +846,32 @@
         p.hp = Math.min(p.maxHp, p.hp + 20); p.healFlash = 1;
         this.say('治疗药水  +20 生命', 'good');
       } else if (it.kind === 'ammo') {
-        if (p.pistolAmmo >= p.maxPistol && (!p.hasShotgun || p.shells >= p.maxShells)) continue;
-        p.pistolAmmo = Math.min(p.maxPistol, p.pistolAmmo + 10);
-        if (p.hasShotgun) p.shells = Math.min(p.maxShells, p.shells + 3);
-        this.say(p.hasShotgun ? '弹药箱  +10 手枪弹  +3 霰弹' : '弹药箱  +10 手枪弹', 'good');
+        var canTake = false, ai, aw;
+        for (ai = 0; ai < WEAPON_ORDER.length; ai++) {
+          aw = WEAPON[WEAPON_ORDER[ai]];
+          if (aw.box > 0 && ownsWeapon(p, aw.key) && p[aw.ammoKey] < p[aw.maxKey]) { canTake = true; break; }
+        }
+        if (!canTake) continue;
+        var parts = [];
+        for (ai = 0; ai < WEAPON_ORDER.length; ai++) {
+          aw = WEAPON[WEAPON_ORDER[ai]];
+          if (!(aw.box > 0 && ownsWeapon(p, aw.key))) continue;
+          p[aw.ammoKey] = Math.min(p[aw.maxKey], p[aw.ammoKey] + aw.box);
+          parts.push('+' + aw.box + ' ' + aw.ammoName);
+        }
+        this.say('弹药箱  ' + parts.join('  '), 'good');
       } else if (it.kind === 'shotgun') {
-        p.hasShotgun = true; p.shells = Math.min(p.maxShells, p.shells + 8);
+        p.hasShotgun = true; p.shells = Math.min(p.maxShells, p.shells + WEAPON.shotgun.get);
         this.say('获得 双管霰弹枪（按 2 切换，也可滚轮切换）', 'good');
+      } else if (it.kind === 'repeater') {
+        p.hasRepeater = true; p.bolts = Math.min(p.maxBolts, p.bolts + WEAPON.repeater.get);
+        this.say('获得 圣银连弩（按 3 切换，也可滚轮切换）', 'good');
+      } else if (it.kind === 'staff') {
+        p.hasStaff = true; p.charges = Math.min(p.maxCharges, p.charges + WEAPON.staff.get);
+        this.say('获得 雷戟法杖（按 4 切换，也可滚轮切换）', 'good');
+      } else if (it.kind === 'mortar') {
+        p.hasMortar = true; p.grenades = Math.min(p.maxGrenades, p.grenades + WEAPON.mortar.get);
+        this.say('获得 龙息榴弹铳（按 5 切换，也可滚轮切换）', 'good');
       } else if (it.kind === 'key') {
         p.hasKey = true;
         this.say('获得 黄铜钥匙——去打开锁门', 'good');
@@ -748,13 +928,27 @@
       /* 枪口闪光 */
       if (p.flash > 0.02) {
         var fxp = cam.x + dirX * 0.55, fyp = cam.y + dirY * 0.55;
-        lights.push({ x: fxp, y: fyp, z: 0.5, r: 1.2, g: 1.0, b: 0.72, i: p.flash * 2.0, k: 0.7, d2: -1 });
+        var wlight = (WEAPON[p.pendingWeapon || p.weapon] || WEAPON.pistol).light;
+        lights.push({ x: fxp, y: fyp, z: 0.5, r: wlight[0], g: wlight[1], b: wlight[2], i: p.flash * 2.0, k: 0.7, d2: -1 });
       }
-      /* 火球 */
+      /* 火球 / 榴弹 */
       for (var fi = 0; fi < this.projectiles.length; fi++) {
         var fb = this.projectiles[fi];
-        lights.push({ x: fb.x, y: fb.y, z: 0.3, r: 1.7, g: 0.75, b: 0.3, i: 1.7, k: 1.0, d2: (fb.x - cam.x) * (fb.x - cam.x) + (fb.y - cam.y) * (fb.y - cam.y) });
-        sprites.push({ x: fb.x, y: fb.y, tex: S.fireball, scale: 0.6, lift: 0.28, glow: 1.7 });
+        if (fb.friendly) {
+          lights.push({ x: fb.x, y: fb.y, z: 0.34, r: 1.9, g: 0.82, b: 0.36, i: 2.0, k: 1.0, d2: (fb.x - cam.x) * (fb.x - cam.x) + (fb.y - cam.y) * (fb.y - cam.y) });
+          sprites.push({ x: fb.x, y: fb.y, tex: S.fireball, scale: 0.52, lift: 0.3, glow: 1.9, tint: [1.0, 0.72, 0.42] });
+        } else {
+          lights.push({ x: fb.x, y: fb.y, z: 0.3, r: 1.7, g: 0.75, b: 0.3, i: 1.7, k: 1.0, d2: (fb.x - cam.x) * (fb.x - cam.x) + (fb.y - cam.y) * (fb.y - cam.y) });
+          sprites.push({ x: fb.x, y: fb.y, tex: S.fireball, scale: 0.6, lift: 0.28, glow: 1.7 });
+        }
+      }
+      /* 榴弹爆炸的瞬时火光球 */
+      if (this.blasts) {
+        for (var bl = 0; bl < this.blasts.length; bl++) {
+          var ba = this.blasts[bl], bk = clamp(ba.life / ba.max, 0, 1), bg = 1 - bk;
+          lights.push({ x: ba.x, y: ba.y, z: 0.36, r: 2.0, g: 1.0, b: 0.5, i: bk * 3.2, k: 1.0, d2: (ba.x - cam.x) * (ba.x - cam.x) + (ba.y - cam.y) * (ba.y - cam.y) });
+          sprites.push({ x: ba.x, y: ba.y, tex: S.fireball, scale: 0.8 + bg * 0.85, lift: 0.04 + bg * 0.5, glow: 2.4 * bk + 0.3, tint: [1.6, 0.9, 0.45], fog: false });
+        }
       }
     }
     lights.sort(function (a, b) { return a.d2 - b.d2; });
@@ -777,6 +971,9 @@
           if (it.kind === 'health') meshes.push({ model: MM.potion, x: it.x, y: it.y, z: by, yaw: time * 1.1 + ph, scale: 1.0, glow: 1.1 });
           else if (it.kind === 'ammo') meshes.push({ model: MM.ammo, x: it.x, y: it.y, z: by, yaw: time * 0.8 + ph, scale: 1.0 });
           else if (it.kind === 'shotgun') meshes.push({ model: MM.shotgun, x: it.x, y: it.y, z: 0.19 + by, yaw: time * 0.55 + 0.7, scale: 1.06, glow: 1.05 });
+          else if (it.kind === 'repeater') meshes.push({ model: MM.repeater, x: it.x, y: it.y, z: 0.19 + by, yaw: time * 0.55 + 0.7, scale: 1.06, glow: 1.05 });
+          else if (it.kind === 'mortar') meshes.push({ model: MM.mortar, x: it.x, y: it.y, z: 0.19 + by, yaw: time * 0.55 + 0.7, scale: 1.08, glow: 1.05 });
+          else if (it.kind === 'staff') meshes.push({ model: MM.staff, x: it.x, y: it.y, z: 0.03 + by * 0.5, yaw: time * 0.8 + ph, scale: 1.0, glow: 1.16 });
           else if (it.kind === 'key') meshes.push({ model: MM.key, x: it.x, y: it.y, z: 0.225 + by, yaw: time * 1.5 + ph, pitch: -1.02, scale: 1.05, glow: 1.22 });
         }
       }
@@ -818,4 +1015,7 @@
   RB.Game = Game;
   RB.ENEMY = ENEMY;
   RB.WEAPON = WEAPON;
+  RB.WEAPON_ORDER = WEAPON_ORDER;
+  RB.ownsWeapon = ownsWeapon;
+  RB.hasAmmoFor = hasAmmoFor;
 })();

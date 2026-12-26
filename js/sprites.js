@@ -723,6 +723,7 @@
       key: T2.texFrom(128, 128, paintKey),
       torch: T2.texFrom(96, 240, paintTorch),
       fireball: T2.texFrom(128, 128, paintOrb('rgba(255,150,40,0.95)', 'rgba(255,70,10,0.25)', '#ffe9a8')),
+      bolt: T2.texFrom(128, 128, paintOrb('rgba(120,190,255,0.95)', 'rgba(60,90,255,0.25)', '#f0f6ff')),
       spark: T2.texFrom(128, 128, function (ctx, W, Hh) {
         var Rg = H().Rg, glowSpot = H().glowSpot;
         glowSpot(ctx, 64, 64, 62, 'rgba(255,220,140,0.95)', 'rgba(255,140,30,0.25)');

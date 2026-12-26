@@ -350,6 +350,142 @@
     return finish(b);
   }
 
+  /* 圣银连弩（横放，弩臂向 ±x 展开，弩箭与发光银尖朝 +y） */
+  function buildRepeaterPickup() {
+    var b = new B();
+    var wood = [104, 62, 30], woodD = [62, 34, 16], woodL = [158, 100, 52];
+    var silver = [198, 208, 226], silverHi = [240, 246, 255], silverD = [96, 106, 128];
+    var gold = [222, 172, 72], goldL = [255, 214, 118];
+    var glowMat = [1.1, 60, 0.85, 0.55];
+    function steelCol(i, j) { var k = 0.5 + 0.5 * Math.cos(j / 8 * TAU); return [lerp(86, 232, k), lerp(96, 240, k), lerp(118, 252, k)]; }
+    /* 弩身主梁（木）与银导轨、金饰箍 */
+    addBox(b, -0.03, 0.03, -0.26, 0.24, 0.118, 0.162, { all: wood, top: woodL, bottom: woodD, py: woodL }, M_WOOD);
+    addBox(b, -0.014, 0.014, -0.20, 0.235, 0.162, 0.172, { all: silverD, top: silver }, M_STEEL);
+    addBox(b, -0.034, 0.034, -0.04, 0.008, 0.112, 0.168, { all: gold, top: goldL }, M_GOLD);
+    addBox(b, -0.034, 0.034, -0.155, -0.12, 0.112, 0.168, { all: gold, top: goldL }, M_GOLD);
+    /* 抵肩木托（后下方倾斜） */
+    addHexa(b, [[-0.03, -0.26, 0.118], [0.03, -0.26, 0.118], [0.044, -0.46, 0.06], [-0.044, -0.46, 0.06]],
+      [[-0.03, -0.26, 0.165], [0.03, -0.26, 0.165], [0.044, -0.455, 0.148], [-0.044, -0.455, 0.148]],
+      [86, 48, 22], [152, 94, 48], M_WOOD);
+    addBox(b, -0.047, 0.047, -0.468, -0.458, 0.054, 0.154, { all: [50, 50, 60], top: [98, 102, 116] }, M_DARK);
+    /* 弩臂：两侧各三段，向 ±x 张开并在末端后掠（反曲） */
+    for (var s = -1; s <= 1; s += 2) {
+      addTube(b, [0, 0.19, 0.146], [s * 0.17, 0.176, 0.146], 0.022, 0.018, 8, steelCol, M_STEEL, true, silver);
+      addTube(b, [s * 0.17, 0.176, 0.146], [s * 0.30, 0.105, 0.146], 0.018, 0.012, 8, steelCol, M_STEEL, true, silver);
+      addTube(b, [s * 0.30, 0.105, 0.146], [s * 0.315, 0.055, 0.146], 0.012, 0.008, 8, steelCol, M_STEEL, true, silver);
+      addSphere(b, s * 0.316, 0.05, 0.146, 0.015, 0.015, 0.015, 8, 5, function () { return goldL; }, M_GOLD);
+      /* 弩弦：两端拉到弩机卡槽 */
+      addTube(b, [s * 0.314, 0.056, 0.146], [0, -0.075, 0.174], 0.0045, 0.0045, 5, function () { return [226, 232, 246]; }, [0.5, 30, 0.15, 0.3], false);
+    }
+    addBox(b, -0.04, 0.04, 0.168, 0.212, 0.12, 0.172, { all: silverD, top: silverHi }, M_STEEL);
+    /* 已上弦的弩箭：银杆 + 发光银尖 + 尾羽 */
+    addTube(b, [0, -0.075, 0.178], [0, 0.30, 0.178], 0.0075, 0.0075, 6, function (i) { return i ? silverHi : silver; }, M_STEEL, true, silver);
+    addTube(b, [0, 0.29, 0.178], [0, 0.316, 0.178], 0.013, 0.018, 8, function () { return [226, 244, 255]; }, glowMat, true, [226, 244, 255]);
+    addTube(b, [0, 0.316, 0.178], [0, 0.385, 0.178], 0.018, 0.0015, 8, function () { return [198, 228, 255]; }, glowMat, false);
+    addBox(b, -0.022, 0.022, -0.07, -0.022, 0.182, 0.186, { all: [212, 226, 246], top: [244, 250, 255] }, [0.4, 24, 0.2, 0.4]);
+    addBox(b, -0.022, 0.022, -0.07, -0.022, 0.17, 0.174, { all: [196, 212, 236] }, [0.4, 24, 0.2, 0.4]);
+    /* 顶部箭匣：木盒 + 金箍 + 露出的箭尾 */
+    addBox(b, -0.042, 0.042, -0.035, 0.125, 0.19, 0.25, { all: [70, 44, 24], top: [140, 88, 46], bottom: [40, 24, 12] }, M_WOOD);
+    addBox(b, -0.045, 0.045, -0.004, 0.01, 0.186, 0.254, { all: gold, top: goldL }, M_GOLD);
+    addBox(b, -0.045, 0.045, 0.108, 0.122, 0.186, 0.254, { all: gold, top: goldL }, M_GOLD);
+    for (var q = -1; q <= 1; q++) addTube(b, [q * 0.022, 0.05, 0.25], [q * 0.022, 0.082, 0.30], 0.006, 0.006, 5, function (i) { return i ? [224, 242, 255] : silver; }, M_STEEL, true, silverHi);
+    /* 扳机护圈与扳机 */
+    addTorus(b, 0, -0.085, 0.086, 0.026, 0.006, 10, 5, function () { return [126, 136, 158]; }, M_METAL, 'yz');
+    addBox(b, -0.004, 0.004, -0.1, -0.086, 0.098, 0.12, { all: [200, 168, 92] }, M_BRASS);
+    return finish(b);
+  }
+
+  /* 雷戟法杖（竖立，杖头三爪托起蓝色雷晶，侧附戟刃，杖身金螺旋） */
+  function buildStaffPickup() {
+    var b = new B();
+    var gold = [222, 172, 72], goldL = [255, 214, 118], goldD = [140, 100, 38];
+    var silver = [190, 200, 220], silverHi = [238, 244, 255];
+    var woodD = [54, 34, 20], wood = [98, 62, 34];
+    var crystalMat = [1.3, 85, 0.8, 0.7];
+    function goldCol(i, j) { var k = 0.5 + 0.5 * Math.cos(j / 8 * TAU); return [lerp(140, 250, k), lerp(100, 206, k), lerp(40, 104, k)]; }
+    /* 杖身（深色硬木） */
+    addLathe(b, 0, 0, [0.045, 0.08, 0.30, 0.58, 0.70], [0.026, 0.024, 0.023, 0.024, 0.028], 12,
+      function (r, z, t) { return [lerp(70, 112, t), lerp(42, 70, t), lerp(22, 38, t)]; }, M_WOOD);
+    /* 底部金锥 */
+    addLathe(b, 0, 0, [0.0, 0.014, 0.036, 0.058, 0.07], [0.002, 0.018, 0.028, 0.03, 0.027], 12,
+      function (r, z, t) { return [lerp(170, 250, t), lerp(124, 206, t), lerp(52, 108, t)]; }, M_GOLD);
+    /* 金螺旋：绕杖身 3 圈 */
+    var steps = 48, turns = 3.0, zA = 0.09, zB = 0.68, prev = null;
+    for (var i = 0; i <= steps; i++) {
+      var t = i / steps, a = t * turns * TAU + 0.6, sz = zA + (zB - zA) * t;
+      var rad = 0.0245 + 0.002 * Math.sin(t * 9.0);
+      var pt = [Math.cos(a) * rad, Math.sin(a) * rad, sz];
+      if (prev) addTube(b, prev, pt, 0.0062, 0.0062, 5, function (k, j) { return goldCol(k, j); }, M_GOLD, false);
+      prev = pt;
+    }
+    /* 握把皮革 + 上下金环 */
+    addLathe(b, 0, 0, [0.31, 0.32, 0.42, 0.43], [0.027, 0.031, 0.031, 0.027], 12,
+      function (r, z, t) { var k = 0.5 + 0.5 * Math.sin(t * 28); return [lerp(58, 104, k), lerp(34, 62, k), lerp(20, 36, k)]; }, M_LEATHER);
+    addTorus(b, 0, 0, 0.312, 0.03, 0.0075, 14, 6, function () { return gold; }, M_GOLD, 'xy');
+    addTorus(b, 0, 0, 0.428, 0.03, 0.0075, 14, 6, function () { return gold; }, M_GOLD, 'xy');
+    /* 戟刃（+x 侧银色月牙刃） */
+    addHexa(b, [[0.026, -0.006, 0.575], [0.118, -0.002, 0.535], [0.118, 0.002, 0.535], [0.026, 0.006, 0.575]],
+      [[0.026, -0.006, 0.665], [0.104, -0.002, 0.635], [0.104, 0.002, 0.635], [0.026, 0.006, 0.665]],
+      [120, 132, 154], [236, 242, 255], M_STEEL, [200, 210, 230]);
+    addBox(b, 0.036, 0.058, -0.011, 0.011, 0.568, 0.672, { all: gold, top: goldL }, M_GOLD);
+    /* 杖首金托座 */
+    addLathe(b, 0, 0, [0.685, 0.705, 0.728, 0.75, 0.768, 0.785], [0.03, 0.048, 0.06, 0.056, 0.042, 0.03], 14,
+      function (r, z, t) { var k = 0.5 + 0.5 * Math.sin(t * 9.0); return [lerp(186, 252, k), lerp(138, 208, k), lerp(58, 108, k)]; }, M_GOLD);
+    addTorus(b, 0, 0, 0.722, 0.062, 0.009, 16, 6, function () { return [246, 204, 110]; }, M_GOLD, 'xy');
+    /* 三爪：从托座外缘向上内收握住雷晶 */
+    for (var c = 0; c < 3; c++) {
+      var ca = Math.PI / 2 + c * TAU / 3, c1 = Math.cos(ca), s1 = Math.sin(ca);
+      addTube(b, [c1 * 0.046, s1 * 0.046, 0.775], [c1 * 0.082, s1 * 0.082, 0.845], 0.017, 0.012, 6, goldCol, M_GOLD, true, gold);
+      addTube(b, [c1 * 0.082, s1 * 0.082, 0.845], [c1 * 0.044, s1 * 0.044, 0.93], 0.012, 0.004, 6, function (i, j) { return [lerp(170, 240, 0.5 + 0.5 * Math.cos(j)), lerp(140, 220, 0.5 + 0.5 * Math.cos(j)), lerp(80, 160, 0.5 + 0.5 * Math.cos(j))]; }, M_STEEL, true, silverHi);
+    }
+    /* 雷晶：六棱发光蓝水晶 */
+    addLathe(b, 0, 0, [0.79, 0.84, 0.885, 0.93], [0.012, 0.044, 0.036, 0.004], 6,
+      function (r, z, t) { return [lerp(120, 218, t), lerp(178, 240, t), 255]; }, crystalMat, { phase: 0.35 });
+    addSphere(b, 0, 0, 0.86, 0.05, 0.05, 0.075, 8, 6, function (v) { var k = 0.45 + 0.55 * v; return [90 * k + 30, 150 * k + 30, 235 * k + 20]; }, [1.2, 70, 0.95, 0.5]);
+    return finish(b);
+  }
+
+  /* 龙息榴弹铳（横放，粗短炮管 + 外扩炮口 + 金箍 + 木护木 + 龙头饰） */
+  function buildMortarPickup() {
+    var b = new B();
+    var wood = [110, 62, 28], woodD = [60, 32, 14], woodL = [166, 104, 52];
+    var iron = [86, 92, 106], ironHi = [182, 192, 214], ironD = [38, 40, 50];
+    var gold = [222, 172, 72], goldL = [255, 214, 118];
+    var ember = [1.2, 46, 0.9, 0.5];
+    function ironCol(i, j) { var k = 0.5 + 0.5 * Math.cos(j / 10 * TAU); return [lerp(46, 196, k * k), lerp(50, 206, k * k), lerp(64, 226, k * k)]; }
+    function goldCol(i, j) { var k = 0.5 + 0.5 * Math.cos(j / 9 * TAU); return [lerp(150, 250, k), lerp(108, 204, k), lerp(44, 104, k)]; }
+    /* 粗短炮管（-.18 → .30），带加厚外扩炮口 */
+    addTube(b, [0, -0.18, 0.152], [0, 0.24, 0.152], 0.056, 0.05, 12, ironCol, M_METAL, true, [10, 10, 14]);
+    /* 炮口端面暗孔（旋转 90° 放倒：单独做一圈内凹环） */
+    addTube(b, [0, 0.24, 0.152], [0, 0.305, 0.152], 0.06, 0.076, 12, ironCol, M_STEEL, true, [20, 14, 12]);
+    addTube(b, [0, 0.305, 0.152], [0, 0.322, 0.152], 0.078, 0.072, 12, goldCol, M_GOLD, true, gold);
+    addTube(b, [0, 0.322, 0.152], [0, 0.29, 0.152], 0.05, 0.03, 12, function () { return [22, 14, 10]; }, [0.1, 8, 0, 0.1], true, [8, 6, 5]);
+    /* 金箍 x2 与雕纹环 */
+    addTorus(b, 0, 0.02, 0.152, 0.058, 0.011, 14, 6, goldCol, M_GOLD, 'xz');
+    addTorus(b, 0, 0.16, 0.152, 0.056, 0.011, 14, 6, goldCol, M_GOLD, 'xz');
+    addTorus(b, 0, -0.09, 0.152, 0.06, 0.012, 14, 6, goldCol, M_GOLD, 'xz');
+    /* 木护木（炮管下方） */
+    addHexa(b, [[-0.052, -0.1, 0.07], [0.052, -0.1, 0.07], [0.046, 0.15, 0.074], [-0.046, 0.15, 0.074]],
+      [[-0.05, -0.1, 0.112], [0.05, -0.1, 0.112], [0.044, 0.15, 0.112], [-0.044, 0.15, 0.112]],
+      [88, 50, 24], [160, 100, 52], M_WOOD);
+    for (var g = 0; g < 4; g++) addTorus(b, 0, -0.05 + g * 0.052, 0.093, 0.058, 0.008, 12, 5, goldCol, M_GOLD, 'xz');
+    /* 机匣 / 后膛块 */
+    addBox(b, -0.062, 0.062, -0.26, -0.155, 0.094, 0.214, { all: iron, top: ironHi, bottom: ironD, py: [140, 150, 172] }, M_METAL);
+    addBox(b, -0.03, 0.03, -0.248, -0.18, 0.215, 0.222, { all: gold, top: goldL }, M_GOLD);
+    /* 木托（后下方倾斜） */
+    addHexa(b, [[-0.042, -0.26, 0.1], [0.042, -0.26, 0.1], [0.058, -0.48, 0.03], [-0.058, -0.48, 0.03]],
+      [[-0.042, -0.26, 0.196], [0.042, -0.26, 0.196], [0.056, -0.475, 0.148], [-0.056, -0.475, 0.148]],
+      [82, 44, 20], [154, 96, 50], M_WOOD);
+    addBox(b, -0.06, 0.06, -0.49, -0.478, 0.024, 0.156, { all: [46, 46, 56], top: [104, 110, 126] }, M_DARK);
+    /* 扳机护圈 + 扳机 */
+    addTorus(b, 0, -0.17, 0.07, 0.03, 0.007, 10, 5, function () { return [130, 140, 162]; }, M_METAL, 'yz');
+    addBox(b, -0.005, 0.005, -0.19, -0.17, 0.076, 0.1, { all: [200, 168, 92] }, M_BRASS);
+    /* 龙息火晶：炮口后上方嵌一颗发光橙红晶石（龙眼） */
+    addSphere(b, 0, 0.265, 0.208, 0.022, 0.03, 0.02, 8, 6, function (v) { return [255, lerp(120, 210, v), lerp(50, 110, v)]; }, ember);
+    addSphere(b, 0, 0.245, 0.128, 0.018, 0.026, 0.018, 8, 6, function (v) { return [255, lerp(110, 200, v), lerp(40, 100, v)]; }, ember);
+    return finish(b);
+  }
+
   /* ======================================================================
      人物模型（高精度）：亡灵骑士 / 秘法术士 / 深渊领主
      模型空间：x 右、y 前、z 上；按关节拆分，游戏侧做程序化姿态
@@ -2600,6 +2736,7 @@
     build: function () {
       return {
         potion: buildPotion(), ammo: buildAmmo(), shotgun: buildShotgunPickup(), key: buildKey(),
+    repeater: buildRepeaterPickup(), staff: buildStaffPickup(), mortar: buildMortarPickup(),
         knight: buildKnight(), mage: buildMage(), boss: buildBoss(), orb: buildOrb()
       };
     },

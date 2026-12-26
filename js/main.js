@@ -242,9 +242,7 @@
         },
         onWheel: function (dir) {
           if (game.state !== 'playing') return;
-          var p = game.player;
-          if (p.weapon === 'pistol' && p.hasShotgun && dir > 0) input.switchTo = 'shotgun';
-          else if (p.weapon === 'shotgun' && dir < 0) input.switchTo = 'pistol';
+          game.cycleWeapon(dir);
         }
       });
       input.sens = settings.sens;

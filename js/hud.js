@@ -73,6 +73,78 @@
     ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   }
 
+  /* ============ 新武器调色板与公共小工具 ============ */
+  var WCOL = {
+    pistol:   { accent: '110,200,255', edge: [255, 190, 110], edge2: [255, 140, 60],  bar0: '#9fe0ff', bar1: '#2b78d0', name: '#a9dcff', glow: 'rgba(110,200,255,0.55)', chip0: 'rgba(140,215,255,0.95)', chip1: 'rgba(50,120,210,0.95)',  chipGlow: 'rgba(110,200,255,0.7)' },
+    shotgun:  { accent: '255,180,110', edge: [255, 190, 110], edge2: [255, 140, 60],  bar0: '#ffd28a', bar1: '#c06a1c', name: '#ffcf9a', glow: 'rgba(255,170,90,0.55)',  chip0: 'rgba(255,196,120,0.95)', chip1: 'rgba(196,110,40,0.95)',  chipGlow: 'rgba(255,170,90,0.7)' },
+    repeater: { accent: '175,205,255', edge: [200, 222, 255], edge2: [110, 150, 255], bar0: '#e6f2ff', bar1: '#7c9fe0', name: '#d6e6ff', glow: 'rgba(180,212,255,0.6)',  chip0: 'rgba(206,228,255,0.97)', chip1: 'rgba(96,126,206,0.97)',  chipGlow: 'rgba(170,205,255,0.78)' },
+    staff:    { accent: '120,170,255', edge: [120, 175, 255], edge2: [70, 100, 255],  bar0: '#bfe3ff', bar1: '#4a6dff', name: '#bfe0ff', glow: 'rgba(110,170,255,0.6)',  chip0: 'rgba(150,200,255,0.97)', chip1: 'rgba(60,80,230,0.97)',   chipGlow: 'rgba(110,160,255,0.8)' },
+    mortar:   { accent: '255,150,90', edge: [255, 150, 80], edge2: [220, 70, 20],   bar0: '#ffd28a', bar1: '#c0451c', name: '#ffc79a', glow: 'rgba(255,140,70,0.6)',  chip0: 'rgba(255,176,100,0.97)', chip1: 'rgba(170,60,20,0.97)',  chipGlow: 'rgba(255,140,70,0.78)' }
+  };
+  var FLASH_PAL = {
+    warm:   { core: [255, 250, 235], mid: [255, 220, 140], outer: [255, 140, 50], edge: [255, 80, 10],  star: [255, 232, 170], hot: [255, 255, 245] },
+    cold:   { core: [240, 248, 255], mid: [175, 215, 255], outer: [90, 140, 255], edge: [40, 80, 220],  star: [200, 230, 255], hot: [250, 253, 255] },
+    arc:    { core: [235, 248, 255], mid: [140, 210, 255], outer: [70, 120, 255], edge: [30, 60, 220],  star: [170, 225, 255], hot: [250, 253, 255], arc: true },
+    dragon: { core: [255, 240, 220], mid: [255, 180, 90],  outer: [255, 90, 30],  edge: [200, 40, 10],  star: [255, 200, 120], hot: [255, 246, 230] }
+  };
+  function flashPalFor(wk) { return wk === 'repeater' ? FLASH_PAL.cold : (wk === 'staff' ? FLASH_PAL.arc : (wk === 'mortar' ? FLASH_PAL.dragon : FLASH_PAL.warm)); }
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+  function rotLocal(tx, ty, rot, sc, lx, ly) {
+    var c = Math.cos(rot), s = Math.sin(rot);
+    return { x: tx + (lx * c - ly * s) * sc, y: ty + (lx * s + ly * c) * sc };
+  }
+  /* 皮革手套握持：原点在握点中心；3/4 指从左侧绕到正面，拇指在左，袖口拖向右下 */
+  function gripHand(ctx, hx, hy, rot, sc, nF) {
+    nF = nF || 3;
+    var half = (nF - 1) * 24;
+    ctx.save();
+    ctx.translate(hx, hy); ctx.rotate(rot || 0); ctx.scale(sc || 1, sc || 1);
+    /* 袖口 */
+    var sg = ctx.createLinearGradient(-40, 70, 120, 250);
+    sg.addColorStop(0, '#0e1118'); sg.addColorStop(0.42, '#2c3242'); sg.addColorStop(0.72, '#171b24'); sg.addColorStop(1, '#07080c');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(-28, half + 62); ctx.lineTo(100, half + 50); ctx.lineTo(148, half + 280); ctx.lineTo(-92, half + 280); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(206,168,92,0.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-26, half + 66); ctx.lineTo(98, half + 54); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 3;
+    for (var sf = 0; sf < 3; sf++) { ctx.beginPath(); ctx.moveTo(-12 + sf * 34, half + 84); ctx.quadraticCurveTo(2 + sf * 38, half + 150, -8 + sf * 44, half + 264); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,190,130,0.14)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-4, half + 88); ctx.quadraticCurveTo(10, half + 150, 2, half + 254); ctx.stroke();
+    /* 手掌（右侧包住握把） */
+    var pg = ctx.createLinearGradient(-40, 0, 76, 0);
+    pg.addColorStop(0, '#0d0c0c'); pg.addColorStop(0.3, '#3c332a'); pg.addColorStop(0.56, '#26201a'); pg.addColorStop(1, '#0a0908');
+    ctx.fillStyle = pg; rr(ctx, -34, -half - 26, 118, half * 2 + 110, 30); ctx.fill();
+    /* 指缝阴影 */
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 4;
+    for (var fs = 0; fs < nF - 1; fs++) { var fy = -half + 24 + fs * 48; ctx.beginPath(); ctx.moveTo(-30, fy + 28); ctx.lineTo(70, fy + 30); ctx.stroke(); }
+    /* 手指 */
+    for (var f = 0; f < nF; f++) {
+      var y0 = -half + f * 48 - 22;
+      var fg = ctx.createLinearGradient(0, y0, 0, y0 + 42);
+      fg.addColorStop(0, '#4c4136'); fg.addColorStop(0.45, '#2c261f'); fg.addColorStop(1, '#0e0c0a');
+      ctx.fillStyle = fg; rr(ctx, -44, y0, 116, 42, 20); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.58)'; ctx.lineWidth = 2.2; rr(ctx, -44, y0, 116, 42, 20); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,214,170,0.24)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-30, y0 + 10); ctx.quadraticCurveTo(6, y0 + 3, 34, y0 + 9); ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,0.42)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-8, y0 + 30); ctx.quadraticCurveTo(6, y0 + 27, 20, y0 + 30); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(34, y0 + 29); ctx.quadraticCurveTo(48, y0 + 26, 60, y0 + 30); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,214,170,0.15)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-6, y0 + 34); ctx.quadraticCurveTo(6, y0 + 31, 16, y0 + 34); ctx.stroke();
+      /* 指节护甲片 + 铆钉 */
+      var kg = ctx.createLinearGradient(-40, y0 + 4, -14, y0 + 34);
+      kg.addColorStop(0, '#71798c'); kg.addColorStop(0.45, '#3a3f4d'); kg.addColorStop(1, '#161920');
+      ctx.fillStyle = kg; rr(ctx, -40, y0 + 7, 28, 28, 9); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.6; rr(ctx, -40, y0 + 7, 28, 28, 9); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,224,164,0.85)'; ctx.beginPath(); ctx.arc(-26, y0 + 21, 2.6, 0, TAU); ctx.fill();
+    }
+    /* 拇指（左侧沿握把向下） */
+    var tg = ctx.createLinearGradient(-64, 0, -18, 0);
+    tg.addColorStop(0, '#0e0c0a'); tg.addColorStop(0.5, '#4c4136'); tg.addColorStop(0.85, '#2c261f'); tg.addColorStop(1, '#14110e');
+    ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(-42, -half - 8); ctx.quadraticCurveTo(-70, half * 0.35, -58, half + 22); ctx.quadraticCurveTo(-50, half + 46, -30, half + 44); ctx.quadraticCurveTo(-36, half * 0.2, -22, -half + 14); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,205,150,0.26)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-52, -half + 30); ctx.quadraticCurveTo(-60, half * 0.3, -48, half + 14); ctx.stroke();
+    ctx.restore();
+  }
+
   /* =============================== 第一人称武器 =============================== */
   function drawPistol(ctx, p, LW, LH) {
     var bobX = Math.sin(p.bob) * 13 * p.bobAmt, bobY = Math.abs(Math.cos(p.bob)) * 9 * p.bobAmt;
@@ -461,30 +533,614 @@
     return { x: tx + Math.sin(rot) * 10, y: ty - Math.cos(rot) * 10, rot: rot };
   }
 
-  /* 枪口焰 */
-  function muzzleFlash(ctx, m, amt, big, seed) {
+  /* 圣银连弩：木身银轨 + 反曲银臂 + 上弦银箭（发光箭尖）+ 侧置箭匣 */
+  function drawRepeater(ctx, p, LW, LH) {
+    if (p.weapon !== 'repeater' && p.pendingWeapon !== 'repeater') return null;
+    var bobX = Math.sin(p.bob) * 11 * p.bobAmt, bobY = Math.abs(Math.cos(p.bob)) * 8 * p.bobAmt;
+    var sw = p.pendingWeapon === 'repeater' ? (p.switchT / 0.28) * 220 : (p.switchT > 0 ? Math.sin((1 - p.switchT / 0.28) * Math.PI) * 150 : 0);
+    var tx = LW * 0.54 + bobX + p.recoil * 5, ty = LH * 0.69 + bobY + p.recoil * 26 + sw;
+    var rot = -0.055 + p.recoil * 0.03;
+    var sc = 1.16;
+    var t = (window.RB && RB.game ? RB.game.time : 0);
+    var pulse = 0.72 + 0.28 * Math.sin(t * 5.2);
+    var kick = clamp(p.recoil, 0, 1);
+    ctx.save();
+    ctx.translate(tx, ty); ctx.rotate(rot); ctx.scale(sc, sc);
+    /* 投影 */
+    ctx.save(); ctx.translate(16, 104); ctx.scale(0.5, 1); var shg = ctx.createRadialGradient(0, 0, 8, 0, 0, 170);
+    shg.addColorStop(0, 'rgba(0,0,0,0.36)'); shg.addColorStop(0.65, 'rgba(0,0,0,0.19)'); shg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shg; ctx.beginPath(); ctx.arc(0, 0, 170, 0, TAU); ctx.fill(); ctx.restore();
+    var gg = ctx.createLinearGradient(-40, 0, 40, 0);
+    gg.addColorStop(0, '#3f2c10'); gg.addColorStop(0.28, '#ffe0a0'); gg.addColorStop(0.52, '#b07a2e'); gg.addColorStop(0.78, '#f2c270'); gg.addColorStop(1, '#33220b');
+
+    /* --- 木身主梁（由远及近加宽） --- */
+    var wg = ctx.createLinearGradient(-48, 0, 48, 0);
+    wg.addColorStop(0, '#1c0e07'); wg.addColorStop(0.24, '#6b3f1d'); wg.addColorStop(0.44, '#a86a32'); wg.addColorStop(0.6, '#6a3d1c'); wg.addColorStop(0.84, '#2e180b'); wg.addColorStop(1, '#120804');
+    ctx.beginPath(); ctx.moveTo(-11, -176); ctx.lineTo(11, -176); ctx.lineTo(34, -10); ctx.lineTo(40, 70); ctx.lineTo(48, 300); ctx.lineTo(-48, 300); ctx.lineTo(-40, 70); ctx.lineTo(-34, -10); ctx.closePath();
+    ctx.fillStyle = wg; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = 'rgba(22,9,4,0.42)'; ctx.lineWidth = 2.2;
+    for (var w = 0; w < 6; w++) { ctx.beginPath(); ctx.moveTo(-26 + w * 10, 300); ctx.quadraticCurveTo(-20 + w * 9, 80, -8 + w * 3.4, -170); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,196,130,0.2)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(22, 292); ctx.quadraticCurveTo(18, 80, 5, -168); ctx.stroke();
+    /* 银导轨（中槽） */
+    var rg = ctx.createLinearGradient(-10, 0, 10, 0);
+    rg.addColorStop(0, '#0b0e16'); rg.addColorStop(0.3, '#5a6478'); rg.addColorStop(0.48, '#e6eefc'); rg.addColorStop(0.62, '#7f8ba3'); rg.addColorStop(1, '#141822');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(-6, -176); ctx.lineTo(6, -176); ctx.lineTo(10, 60); ctx.lineTo(-10, 60); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(6,8,14,0.85)'; ctx.fillRect(-2.2, -172, 4.4, 226);
+    /* 金饰箍 + 菱形徽记（镶蓝晶） */
+    ctx.fillStyle = gg; ctx.fillRect(-42, 58, 84, 9); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(-42, 67, 84, 2.2);
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(0, 88); ctx.lineTo(12, 108); ctx.lineTo(0, 130); ctx.lineTo(-12, 108); ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.shadowColor = 'rgba(110,200,255,0.9)'; ctx.shadowBlur = 9;
+    ctx.fillStyle = 'rgba(170,235,255,0.92)'; ctx.beginPath(); ctx.arc(0, 108, 3.6, 0, TAU); ctx.fill(); ctx.restore();
+    /* 后段防滑缠皮 */
+    var lg = ctx.createLinearGradient(-42, 0, 42, 0);
+    lg.addColorStop(0, '#150e0a'); lg.addColorStop(0.4, '#4a3524'); lg.addColorStop(0.62, '#2a1c12'); lg.addColorStop(1, '#0c0806');
+    ctx.fillStyle = lg; rr(ctx, -40, 150, 80, 96, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2;
+    for (var lw = 0; lw < 6; lw++) { ctx.beginPath(); ctx.moveTo(-38, 162 + lw * 15); ctx.lineTo(38, 156 + lw * 15); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,200,140,0.18)'; ctx.lineWidth = 1.6;
+    for (var lw2 = 0; lw2 < 6; lw2++) { ctx.beginPath(); ctx.moveTo(-38, 164 + lw2 * 15); ctx.lineTo(38, 158 + lw2 * 15); ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(0,0,0,0.68)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(-11, -176); ctx.lineTo(-34, -10); ctx.lineTo(-40, 70); ctx.lineTo(-48, 300); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(11, -176); ctx.lineTo(34, -10); ctx.lineTo(40, 70); ctx.lineTo(48, 300); ctx.stroke();
+
+    /* --- 反曲弩臂（银钢，左右对称；末端后掠并镶金球） --- */
+    for (var s = -1; s <= 1; s += 2) {
+      var ag = ctx.createLinearGradient(0, -150, s * 236, -30);
+      ag.addColorStop(0, '#1a1e29'); ag.addColorStop(0.22, '#58647e'); ag.addColorStop(0.42, '#e2ecfc'); ag.addColorStop(0.56, '#93a0bc'); ag.addColorStop(0.8, '#3b4359'); ag.addColorStop(1, '#12151f');
+      ctx.beginPath();
+      ctx.moveTo(s * 6, -148);
+      ctx.quadraticCurveTo(s * 118, -152, s * 204, -94);
+      ctx.quadraticCurveTo(s * 236, -74, s * 240, -28);
+      ctx.quadraticCurveTo(s * 216, -64, s * 192, -78);
+      ctx.quadraticCurveTo(s * 108, -124, s * 8, -116);
+      ctx.closePath();
+      ctx.fillStyle = ag; ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.72)'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(244,250,255,0.72)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(s * 22, -137); ctx.quadraticCurveTo(s * 118, -137, s * 196, -86); ctx.stroke();
+      ctx.strokeStyle = 'rgba(30,40,64,0.5)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(s * 60, -124); ctx.quadraticCurveTo(s * 92, -116, s * 104, -100); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 140, -104); ctx.quadraticCurveTo(s * 164, -96, s * 176, -78); ctx.stroke();
+      var tb = ctx.createRadialGradient(s * 236 - 2, -34, 1, s * 236, -30, 10);
+      tb.addColorStop(0, '#fff3cf'); tb.addColorStop(0.5, '#f0b654'); tb.addColorStop(1, '#6b4512');
+      ctx.save(); ctx.shadowColor = 'rgba(255,196,100,0.8)'; ctx.shadowBlur = 10;
+      ctx.fillStyle = tb; ctx.beginPath(); ctx.arc(s * 236, -30, 8, 0, TAU); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(s * 236, -30, 8, 0, TAU); ctx.stroke();
+    }
+
+    /* --- 弩弦（V 形拉满到弩机卡槽） --- */
+    for (var s2 = -1; s2 <= 1; s2 += 2) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(s2 * 234, -26); ctx.lineTo(0, 34); ctx.stroke();
+      var strG = ctx.createLinearGradient(s2 * 234, -26, 0, 34);
+      strG.addColorStop(0, '#f4f8ff'); strG.addColorStop(0.5, '#aebbd6'); strG.addColorStop(1, '#e8effc');
+      ctx.strokeStyle = strG; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(s2 * 234, -26); ctx.lineTo(0, 34); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(30,34,48,0.85)'; ctx.lineWidth = 2;
+    for (var sw2 = 0; sw2 < 3; sw2++) { ctx.beginPath(); ctx.moveTo(-5 + sw2 * 5, 33 - sw2 * 2); ctx.lineTo(-1 + sw2 * 5, 28 - sw2 * 2); ctx.stroke(); }
+
+    /* --- 已上弦的银箭（射击后随后座向前弹出） --- */
+    ctx.save(); ctx.translate(0, kick * 18);
+    var boltG = ctx.createLinearGradient(-6, 0, 6, 0);
+    boltG.addColorStop(0, '#58627a'); boltG.addColorStop(0.4, '#f2f7ff'); boltG.addColorStop(0.65, '#a9b6d0'); boltG.addColorStop(1, '#394158');
+    ctx.fillStyle = boltG; ctx.fillRect(-4, -196, 8, 226);
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.4; ctx.strokeRect(-4, -196, 8, 226);
+    for (var fl = -1; fl <= 1; fl += 2) {
+      ctx.beginPath(); ctx.moveTo(fl * 4, 2); ctx.lineTo(fl * 22, 20); ctx.lineTo(fl * 20, 34); ctx.lineTo(fl * 4, 26); ctx.closePath();
+      var flg = ctx.createLinearGradient(0, 0, fl * 22, 30);
+      flg.addColorStop(0, '#eef4ff'); flg.addColorStop(0.55, '#9fb3d8'); flg.addColorStop(1, '#4c5f8c');
+      ctx.fillStyle = flg; ctx.fill();
+      ctx.strokeStyle = 'rgba(10,14,24,0.7)'; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    var tipY = -234;
+    ctx.save();
+    ctx.shadowColor = 'rgba(130,200,255,' + (0.95 * pulse) + ')'; ctx.shadowBlur = 22;
+    var tipG = ctx.createLinearGradient(0, -200, 0, tipY);
+    tipG.addColorStop(0, '#ffffff'); tipG.addColorStop(0.45, '#cfe6ff'); tipG.addColorStop(1, '#7fb4ff');
+    ctx.fillStyle = tipG;
+    ctx.beginPath(); ctx.moveTo(0, tipY); ctx.lineTo(15, -198); ctx.lineTo(8, -190); ctx.lineTo(-8, -190); ctx.lineTo(-15, -198); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    var tg3 = ctx.createRadialGradient(0, -206, 2, 0, -206, 42);
+    tg3.addColorStop(0, 'rgba(200,232,255,' + (0.65 * pulse) + ')'); tg3.addColorStop(0.45, 'rgba(110,170,255,' + (0.3 * pulse) + ')'); tg3.addColorStop(1, 'rgba(60,100,255,0)');
+    ctx.fillStyle = tg3; ctx.beginPath(); ctx.arc(0, -206, 42, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, tipY + 6); ctx.lineTo(0, -196); ctx.stroke();
+    ctx.restore();
+
+    /* --- 弩臂中央银箍 --- */
+    var hb = ctx.createLinearGradient(-38, 0, 38, 0);
+    hb.addColorStop(0, '#0a0d14'); hb.addColorStop(0.26, '#4f5a72'); hb.addColorStop(0.46, '#e0e9fa'); hb.addColorStop(0.62, '#6c7890'); hb.addColorStop(0.86, '#20252f'); hb.addColorStop(1, '#07090d');
+    ctx.fillStyle = hb; rr(ctx, -38, -154, 76, 44, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 2.2; rr(ctx, -38, -154, 76, 44, 12); ctx.stroke();
+    ctx.strokeStyle = 'rgba(220,235,255,0.4)'; ctx.lineWidth = 1.6; rr(ctx, -34, -150, 68, 36, 9); ctx.stroke();
+    ctx.fillStyle = gg; rr(ctx, -22, -146, 44, 5, 2.5); ctx.fill();
+    for (var rv = -1; rv <= 1; rv += 2) {
+      var rgg = ctx.createRadialGradient(rv * 26 - 1, -131, 0.4, rv * 26, -130, 5);
+      rgg.addColorStop(0, '#f4f8ff'); rgg.addColorStop(0.5, '#6d7890'); rgg.addColorStop(1, '#1a1e29');
+      ctx.fillStyle = rgg; ctx.beginPath(); ctx.arc(rv * 26, -130, 4, 0, TAU); ctx.fill();
+    }
+
+    /* --- 侧置箭匣（右上：木匣 + 金箍 + 露出的发光箭尾） --- */
+    ctx.save(); ctx.translate(54, -92); ctx.rotate(0.035);
+    var bx = ctx.createLinearGradient(-32, 0, 32, 0);
+    bx.addColorStop(0, '#1d1009'); bx.addColorStop(0.32, '#6e4220'); bx.addColorStop(0.52, '#a2652f'); bx.addColorStop(0.8, '#3a1f0e'); bx.addColorStop(1, '#150a05');
+    ctx.fillStyle = bx; rr(ctx, -28, -52, 56, 112, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 2.4; rr(ctx, -28, -52, 56, 112, 10); ctx.stroke();
+    // 三支备用箭尾（朝上露出）
+    for (var bq = -1; bq <= 1; bq++) {
+      ctx.fillStyle = '#8c99b4'; rr(ctx, bq * 15 - 3.5, -76, 7, 30, 3); ctx.fill();
+      ctx.fillStyle = '#eef4ff'; rr(ctx, bq * 15 - 1.5, -76, 2.4, 28, 1.2); ctx.fill();
+      ctx.save(); ctx.shadowColor = 'rgba(120,190,255,0.95)'; ctx.shadowBlur = 10;
+      ctx.fillStyle = 'rgba(214,238,255,0.96)'; ctx.beginPath(); ctx.arc(bq * 15, -82, 5.2, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    // 匣口金沿 + 金带
+    ctx.fillStyle = gg; rr(ctx, -30, -54, 60, 9, 4); ctx.fill();
+    ctx.fillStyle = gg; rr(ctx, -30, 42, 60, 9, 4); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-30, -45, 60, 2); ctx.fillRect(-30, 51, 60, 2);
+    // 皮革带 + 金扣
+    ctx.fillStyle = 'rgba(34,22,14,0.9)'; rr(ctx, -30, -8, 60, 20, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,210,150,0.22)'; ctx.lineWidth = 1.4;
+    for (var st = 0; st < 9; st++) { ctx.beginPath(); ctx.moveTo(-26 + st * 6.5, -6); ctx.lineTo(-26 + st * 6.5, 10); ctx.stroke(); }
+    ctx.fillStyle = gg; rr(ctx, -8, -12, 16, 28, 4); ctx.fill();
+    ctx.fillStyle = 'rgba(255,246,214,0.8)'; ctx.beginPath(); ctx.arc(0, 2, 3, 0, TAU); ctx.fill();
+    ctx.restore();
+
+    /* --- 弩机（金饰银座 + 蓝光蓄能槽） --- */
+    var mk = ctx.createLinearGradient(-46, 0, 46, 0);
+    mk.addColorStop(0, '#06070a'); mk.addColorStop(0.2, '#252a36'); mk.addColorStop(0.38, '#7a849b'); mk.addColorStop(0.52, '#3c4252'); mk.addColorStop(0.78, '#1b1f29'); mk.addColorStop(1, '#06070a');
+    ctx.fillStyle = mk; rr(ctx, -44, 36, 88, 62, 13); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 2.4; rr(ctx, -44, 36, 88, 62, 13); ctx.stroke();
+    ctx.strokeStyle = 'rgba(215,228,255,0.4)'; ctx.lineWidth = 1.6; rr(ctx, -40, 40, 80, 54, 10); ctx.stroke();
+    ctx.fillStyle = gg; rr(ctx, -30, 92, 60, 5.5, 2.5); ctx.fill();
+    // 蓄能槽（发蓝光，射击时更亮）
+    ctx.fillStyle = 'rgba(8,10,16,0.92)'; rr(ctx, -31, 50, 62, 10, 5); ctx.fill();
+    ctx.save(); ctx.shadowColor = 'rgba(110,200,255,' + (0.95 * (0.5 + 0.5 * pulse + kick * 0.5)) + ')'; ctx.shadowBlur = 14;
+    var eg = ctx.createLinearGradient(-30, 0, 30, 0);
+    eg.addColorStop(0, 'rgba(90,160,255,' + (0.55 * pulse + 0.15) + ')'); eg.addColorStop(0.5, 'rgba(190,238,255,' + (0.9 * pulse + 0.08) + ')'); eg.addColorStop(1, 'rgba(90,160,255,' + (0.55 * pulse + 0.15) + ')');
+    ctx.fillStyle = eg; rr(ctx, -27, 52.2, 54, 5.6, 2.8); ctx.fill(); ctx.restore();
+    // 金菱徽 + 铆钉
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(0, 62); ctx.lineTo(8, 73); ctx.lineTo(0, 84); ctx.lineTo(-8, 73); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,246,220,0.9)'; ctx.beginPath(); ctx.arc(0, 73, 2.2, 0, TAU); ctx.fill();
+    for (var rv2 = -1; rv2 <= 1; rv2 += 2) {
+      var rgg2 = ctx.createRadialGradient(rv2 * 36 - 1, 47, 0.4, rv2 * 36, 48, 4.6);
+      rgg2.addColorStop(0, '#f2f7ff'); rgg2.addColorStop(0.5, '#6a7690'); rgg2.addColorStop(1, '#141823');
+      ctx.fillStyle = rgg2; ctx.beginPath(); ctx.arc(rv2 * 36, 48, 3.8, 0, TAU); ctx.fill();
+    }
+    // 扳机（下方露出的弧形）
+    ctx.strokeStyle = '#c9a45c'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 98); ctx.quadraticCurveTo(-2, 118, 12, 124); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(0, 98); ctx.quadraticCurveTo(-2, 118, 12, 124); ctx.stroke();
+
+    ctx.restore();
+
+    /* --- 右手握持木托后段 --- */
+    gripHand(ctx, tx + 18 * sc, ty + 168 * sc, rot + 0.06, sc * 1.04, 3);
+
+    var mz = rotLocal(tx, ty, rot, sc, 0, -228);
+    return { x: mz.x, y: mz.y, rot: rot };
+  }
+
+  /* 雷戟法杖：深木杖身 + 金螺旋 + 戟刃 + 三爪托起的脉动蓝雷晶 */
+  function drawStaff(ctx, p, LW, LH) {
+    if (p.weapon !== 'staff' && p.pendingWeapon !== 'staff') return null;
+    var bobX = Math.sin(p.bob) * 9 * p.bobAmt, bobY = Math.abs(Math.cos(p.bob)) * 7 * p.bobAmt;
+    var sw = p.pendingWeapon === 'staff' ? (p.switchT / 0.28) * 230 : (p.switchT > 0 ? Math.sin((1 - p.switchT / 0.28) * Math.PI) * 170 : 0);
+    var tx = LW * 0.70 + bobX - p.recoil * 8, ty = LH * 0.93 + bobY + p.recoil * 22 + sw;
+    var rot = -0.34 + p.recoil * 0.045;
+    var sc = 1.16;
+    var t = (window.RB && RB.game ? RB.game.time : 0);
+    var pulse = 0.7 + 0.3 * Math.sin(t * 4.2);
+    var kick = clamp(p.recoil, 0, 1);
+    ctx.save();
+    ctx.translate(tx, ty); ctx.rotate(rot); ctx.scale(sc, sc);
+    /* 投影 */
+    ctx.save(); ctx.translate(24, 130); ctx.scale(0.5, 1); var shg = ctx.createRadialGradient(0, 0, 10, 0, 0, 190);
+    shg.addColorStop(0, 'rgba(0,0,0,0.34)'); shg.addColorStop(0.65, 'rgba(0,0,0,0.18)'); shg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shg; ctx.beginPath(); ctx.arc(0, 0, 190, 0, TAU); ctx.fill(); ctx.restore();
+    var gg = ctx.createLinearGradient(-34, 0, 34, 0);
+    gg.addColorStop(0, '#3a280c'); gg.addColorStop(0.26, '#ffe2a0'); gg.addColorStop(0.5, '#b07c30'); gg.addColorStop(0.76, '#f6cb7c'); gg.addColorStop(1, '#33220a');
+    var sg = ctx.createLinearGradient(-16, 0, 16, 0);
+    sg.addColorStop(0, '#0b0e16'); sg.addColorStop(0.3, '#4f5a72'); sg.addColorStop(0.5, '#e6eefc'); sg.addColorStop(0.68, '#7f8ba3'); sg.addColorStop(1, '#121620');
+
+    /* --- 杖身（深色硬木，由下至上收窄） --- */
+    var shaftPath = function () { ctx.beginPath(); ctx.moveTo(-12, 280); ctx.lineTo(12, 280); ctx.lineTo(7.5, -288); ctx.lineTo(-7.5, -288); ctx.closePath(); };
+    var wg = ctx.createLinearGradient(-14, 0, 14, 0);
+    wg.addColorStop(0, '#140c07'); wg.addColorStop(0.26, '#5c3a20'); wg.addColorStop(0.46, '#8e5c34'); wg.addColorStop(0.62, '#4e3019'); wg.addColorStop(0.86, '#22130a'); wg.addColorStop(1, '#0c0704');
+    shaftPath(); ctx.fillStyle = wg; ctx.fill();
+    ctx.save(); shaftPath(); ctx.clip();
+    // 木纹
+    ctx.strokeStyle = 'rgba(16,8,4,0.45)'; ctx.lineWidth = 1.8;
+    for (var w = 0; w < 4; w++) { ctx.beginPath(); ctx.moveTo(-9 + w * 6, 280); ctx.quadraticCurveTo(-6 + w * 4.6, 0, -4 + w * 2.8, -288); ctx.stroke(); }
+    // 金螺旋（斜向缠绕的金带）
+    for (var sp = 0; sp < 13; sp++) {
+      var sy = 250 - sp * 44;
+      ctx.strokeStyle = 'rgba(20,12,4,0.6)'; ctx.lineWidth = 7.5; ctx.beginPath(); ctx.moveTo(-15, sy + 3); ctx.quadraticCurveTo(0, sy - 16, 15, sy - 37); ctx.stroke();
+      var spg = ctx.createLinearGradient(-14, sy, 14, sy - 34);
+      spg.addColorStop(0, '#7a5418'); spg.addColorStop(0.35, '#ffe2a0'); spg.addColorStop(0.62, '#c08a34'); spg.addColorStop(1, '#8a5f1e');
+      ctx.strokeStyle = spg; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-15, sy); ctx.quadraticCurveTo(0, sy - 19, 15, sy - 40); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,250,230,0.5)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-12, sy - 2); ctx.quadraticCurveTo(0, sy - 19, 11, sy - 35); ctx.stroke();
+    }
+    // 右侧冷色轮廓光（雷晶映照）
+    ctx.strokeStyle = 'rgba(130,190,255,' + (0.24 + 0.16 * pulse) + ')'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(6, -280); ctx.lineTo(10, 280); ctx.stroke();
+    // 握把皮革缠带
+    var hl2 = ctx.createLinearGradient(-13, 0, 13, 0);
+    hl2.addColorStop(0, '#120c08'); hl2.addColorStop(0.34, '#4c3522'); hl2.addColorStop(0.56, '#312114'); hl2.addColorStop(1, '#0b0705');
+    ctx.fillStyle = hl2; ctx.fillRect(-14, 26, 28, 152);
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2;
+    for (var wr = 0; wr < 9; wr++) { ctx.beginPath(); ctx.moveTo(-14, 36 + wr * 16); ctx.lineTo(14, 28 + wr * 16); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-14, 28 + wr * 16); ctx.lineTo(14, 36 + wr * 16); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,206,150,0.22)'; ctx.lineWidth = 1.4;
+    for (var wr2 = 0; wr2 < 9; wr2++) { ctx.beginPath(); ctx.moveTo(-12, 31 + wr2 * 16); ctx.lineTo(12, 24 + wr2 * 16); ctx.stroke(); }
+    ctx.restore();
+    // 握把上下金环
+    for (var fr = 0; fr < 2; fr++) {
+      var fy = fr ? 12 : 170;
+      ctx.fillStyle = gg; rr(ctx, -14, fy, 28, 13, 6); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.6; rr(ctx, -14, fy, 28, 13, 6); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,248,224,0.55)'; rr(ctx, -10, fy + 2, 14, 2.2, 1.1); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-12, 280); ctx.lineTo(-7.5, -288); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12, 280); ctx.lineTo(7.5, -288); ctx.stroke();
+
+    /* --- 杖首托座（金） --- */
+    ctx.beginPath(); ctx.moveTo(-8, -284); ctx.lineTo(-24, -302); ctx.lineTo(-31, -326); ctx.lineTo(31, -326); ctx.lineTo(24, -302); ctx.lineTo(8, -284); ctx.closePath();
+    ctx.fillStyle = gg; ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,250,232,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-22, -321); ctx.lineTo(22, -321); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-31, -329, 62, 3.4);
+
+    /* --- 后爪（在雷晶后面） --- */
+    ctx.beginPath(); ctx.moveTo(-9, -326); ctx.quadraticCurveTo(-14, -368, 0, -446); ctx.quadraticCurveTo(14, -368, 9, -326); ctx.closePath();
+    var bcg = ctx.createLinearGradient(-14, 0, 14, 0);
+    bcg.addColorStop(0, '#3a2a12'); bcg.addColorStop(0.45, '#e8b862'); bcg.addColorStop(0.7, '#8f6624'); bcg.addColorStop(1, '#33230c');
+    ctx.fillStyle = bcg; ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.8; ctx.stroke();
+
+    /* --- 戟刃（左侧月牙银刃 + 金背） --- */
+    ctx.beginPath();
+    ctx.moveTo(-18, -322);
+    ctx.quadraticCurveTo(-70, -334, -118, -382);
+    ctx.quadraticCurveTo(-104, -344, -104, -300);
+    ctx.quadraticCurveTo(-76, -290, -24, -300);
+    ctx.closePath();
+    var blg = ctx.createLinearGradient(-110, -370, -30, -305);
+    blg.addColorStop(0, '#eef4ff'); blg.addColorStop(0.3, '#a9b8d6'); blg.addColorStop(0.55, '#5d6a86'); blg.addColorStop(0.8, '#c8d4ec'); blg.addColorStop(1, '#4a546c');
+    ctx.fillStyle = blg; ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-106, -374); ctx.quadraticCurveTo(-66, -334, -22, -322); ctx.stroke();
+    ctx.strokeStyle = 'rgba(30,40,64,0.55)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-96, -340); ctx.quadraticCurveTo(-70, -322, -34, -310); ctx.stroke();
+    // 刃面雷纹刻痕
+    ctx.save(); ctx.shadowColor = 'rgba(110,180,255,' + (0.7 + 0.3 * pulse) + ')'; ctx.shadowBlur = 8;
+    ctx.strokeStyle = 'rgba(170,225,255,' + (0.55 + 0.35 * pulse) + ')'; ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-88, -340); ctx.lineTo(-76, -332); ctx.lineTo(-80, -322); ctx.lineTo(-66, -314); ctx.lineTo(-60, -304); ctx.stroke();
+    ctx.restore();
+    // 戟刃金背
+    ctx.beginPath(); ctx.moveTo(-18, -324); ctx.lineTo(-40, -326); ctx.lineTo(-36, -300); ctx.lineTo(-22, -298); ctx.closePath();
+    ctx.fillStyle = gg; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.8; ctx.stroke();
+    // 右侧小配重刃
+    ctx.beginPath(); ctx.moveTo(18, -322); ctx.quadraticCurveTo(44, -330, 62, -360); ctx.quadraticCurveTo(54, -334, 48, -304); ctx.quadraticCurveTo(34, -298, 22, -300); ctx.closePath();
+    var rbg = ctx.createLinearGradient(20, -350, 50, -300);
+    rbg.addColorStop(0, '#ffe2a0'); rbg.addColorStop(0.5, '#b07c30'); rbg.addColorStop(1, '#4a3210');
+    ctx.fillStyle = rbg; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 2; ctx.stroke();
+
+    /* --- 雷晶：菱形发光蓝水晶 + 光晕 + 电弧 --- */
+    var crX = 0, crY = -380;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    var halo = 0.5 + 0.28 * pulse + kick * 0.5;
+    var hg2 = ctx.createRadialGradient(crX, crY, 4, crX, crY, 96 + kick * 30);
+    hg2.addColorStop(0, 'rgba(190,232,255,' + (0.62 * halo) + ')'); hg2.addColorStop(0.35, 'rgba(90,150,255,' + (0.36 * halo) + ')'); hg2.addColorStop(1, 'rgba(40,70,255,0)');
+    ctx.fillStyle = hg2; ctx.beginPath(); ctx.arc(crX, crY, 96 + kick * 30, 0, TAU); ctx.fill();
+    ctx.restore();
+    var dia = function (sx, sy) { ctx.beginPath(); ctx.moveTo(crX, crY - 50 * sy); ctx.lineTo(crX + 31 * sx, crY - 8 * sy); ctx.lineTo(crX + 22 * sx, crY + 18 * sy); ctx.lineTo(crX, crY + 42 * sy); ctx.lineTo(crX - 22 * sx, crY + 18 * sy); ctx.lineTo(crX - 31 * sx, crY - 8 * sy); ctx.closePath(); };
+    ctx.save();
+    ctx.shadowColor = 'rgba(90,170,255,' + (0.95 * (0.55 + 0.45 * pulse + kick * 0.4)) + ')'; ctx.shadowBlur = 28;
+    var cg = ctx.createRadialGradient(crX - 8, crY - 16, 2, crX, crY, 52);
+    cg.addColorStop(0, '#ffffff'); cg.addColorStop(0.22, '#d6ecff'); cg.addColorStop(0.5, '#7db6ff'); cg.addColorStop(0.8, '#3a66e0'); cg.addColorStop(1, '#16267a');
+    dia(1, 1); ctx.fillStyle = cg; ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(220,240,255,0.85)'; ctx.lineWidth = 2; dia(1, 1); ctx.stroke();
+    // 切面棱线
+    ctx.save(); dia(1, 1); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(crX, crY - 50); ctx.lineTo(crX - 8, crY - 6); ctx.lineTo(crX, crY + 42); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(crX - 8, crY - 6); ctx.lineTo(crX + 31, crY - 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(crX - 8, crY - 6); ctx.lineTo(crX - 31, crY - 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(crX - 8, crY - 6); ctx.lineTo(crX + 22, crY + 18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(crX - 8, crY - 6); ctx.lineTo(crX - 22, crY + 18); ctx.stroke();
+    ctx.fillStyle = 'rgba(20,40,140,0.35)'; ctx.beginPath(); ctx.moveTo(crX - 8, crY - 6); ctx.lineTo(crX + 22, crY + 18); ctx.lineTo(crX, crY + 42); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // 高光条
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.moveTo(crX - 15, crY - 26); ctx.lineTo(crX - 5, crY - 38); ctx.lineTo(crX - 9, crY - 14); ctx.lineTo(crX - 19, crY - 6); ctx.closePath(); ctx.fill();
+    // 电弧（锯齿折线）
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    var arcA = 0.38 + 0.3 * pulse + kick * 0.55;
+    ctx.strokeStyle = 'rgba(190,232,255,' + arcA + ')'; ctx.shadowColor = 'rgba(110,180,255,1)'; ctx.shadowBlur = 12; ctx.lineWidth = 2.2; ctx.lineJoin = 'miter'; ctx.lineCap = 'round';
+    for (var ar = 0; ar < 3; ar++) {
+      var aa = t * 1.9 + ar * 2.1, r0 = 40, r1 = 66 + 16 * Math.sin(t * 7 + ar);
+      ctx.beginPath();
+      for (var aq = 0; aq <= 4; aq++) {
+        var ar2 = r0 + (r1 - r0) * aq / 4, an = aa + (aq % 2 ? 0.22 : -0.16) * (ar % 2 ? 1 : -1);
+        var ax = crX + Math.cos(an) * ar2, ay = crY + Math.sin(an) * ar2 * 0.9;
+        if (aq === 0) ctx.moveTo(ax, ay); else ctx.lineTo(ax, ay);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    // 环绕光点
+    for (var dp = 0; dp < 5; dp++) {
+      var da = t * 1.4 + dp * 1.26, dr = 50 + 12 * Math.sin(t * 2.6 + dp * 1.7);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(200,236,255,' + (0.55 + 0.35 * Math.sin(t * 5 + dp)) + ')';
+      ctx.shadowColor = 'rgba(110,180,255,0.95)'; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(crX + Math.cos(da) * dr, crY + Math.sin(da) * dr * 1.15, 3.2, 0, TAU); ctx.fill(); ctx.restore();
+    }
+
+    /* --- 前爪（左右各一，金钢渐变，环抱雷晶） --- */
+    for (var cw = -1; cw <= 1; cw += 2) {
+      ctx.beginPath();
+      ctx.moveTo(cw * 26, -320);
+      ctx.quadraticCurveTo(cw * 50, -356, cw * 34, -398);
+      ctx.quadraticCurveTo(cw * 28, -424, cw * 10, -438);
+      ctx.quadraticCurveTo(cw * 30, -410, cw * 22, -384);
+      ctx.quadraticCurveTo(cw * 30, -350, cw * 14, -322);
+      ctx.closePath();
+      var cwg = ctx.createLinearGradient(cw * 46, -420, cw * 12, -318);
+      cwg.addColorStop(0, '#fff0c8'); cwg.addColorStop(0.3, '#f0bf66'); cwg.addColorStop(0.62, '#96682a'); cwg.addColorStop(1, '#3e2a0e');
+      ctx.fillStyle = cwg; ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.68)'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,250,236,0.65)'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cw * 42, -360); ctx.quadraticCurveTo(cw * 36, -396, cw * 16, -428); ctx.stroke();
+      // 爪尖冷光
+      ctx.save(); ctx.shadowColor = 'rgba(120,190,255,0.95)'; ctx.shadowBlur = 10;
+      ctx.fillStyle = 'rgba(214,238,255,' + (0.75 + 0.25 * pulse) + ')'; ctx.beginPath(); ctx.arc(cw * 10.5, -437, 4.2, 0, TAU); ctx.fill(); ctx.restore();
+    }
+
+    ctx.restore();
+
+    /* --- 右手握杖（杖身中段，手指绕住杖身） --- */
+    var hgS = rotLocal(tx, ty, rot, sc, 0, -72);
+    gripHand(ctx, hgS.x, hgS.y, rot + 0.05, sc * 0.94, 3);
+
+    var mz = rotLocal(tx, ty, rot, sc, crX, crY);
+    return { x: mz.x, y: mz.y, rot: rot };
+  }
+
+  /* 龙息榴弹铳：粗短炮管 + 金箍 + 外扩炮口（内蕴橙红余烬）+ 龙角 + 木托 + 金纹机匣 */
+  function drawMortar(ctx, p, LW, LH) {
+    if (p.weapon !== 'mortar' && p.pendingWeapon !== 'mortar') return null;
+    var bobX = Math.sin(p.bob) * 12 * p.bobAmt, bobY = Math.abs(Math.cos(p.bob)) * 9 * p.bobAmt;
+    var sw = p.pendingWeapon === 'mortar' ? (p.switchT / 0.28) * 230 : (p.switchT > 0 ? Math.sin((1 - p.switchT / 0.28) * Math.PI) * 170 : 0);
+    var tx = LW * 0.555 + bobX - p.recoil * 6, ty = LH * 0.715 + bobY + p.recoil * 34 + sw;
+    var rot = -0.13 + p.recoil * 0.075;
+    var sc = 1.2;
+    var t = (window.RB && RB.game ? RB.game.time : 0);
+    var pulse = 0.68 + 0.32 * Math.sin(t * 4.6);
+    var kick = clamp(p.recoil, 0, 1);
+    var loaded = (p.grenades || 0) > 0;
+    var ember = loaded ? (0.58 + 0.42 * pulse) : 0.14;
+    ctx.save();
+    ctx.translate(tx, ty); ctx.rotate(rot); ctx.scale(sc, sc);
+    /* 投影 */
+    ctx.save(); ctx.translate(18, 120); ctx.scale(0.52, 1); var shg = ctx.createRadialGradient(0, 0, 10, 0, 0, 180);
+    shg.addColorStop(0, 'rgba(0,0,0,0.38)'); shg.addColorStop(0.65, 'rgba(0,0,0,0.2)'); shg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shg; ctx.beginPath(); ctx.arc(0, 0, 180, 0, TAU); ctx.fill(); ctx.restore();
+
+    var gg = ctx.createLinearGradient(-40, 0, 40, 0);
+    gg.addColorStop(0, '#3a280c'); gg.addColorStop(0.24, '#ffe2a0'); gg.addColorStop(0.5, '#b07c30'); gg.addColorStop(0.78, '#f6cb7c'); gg.addColorStop(1, '#33220a');
+    var wood = ctx.createLinearGradient(-58, 0, 62, 0);
+    wood.addColorStop(0, '#170c06'); wood.addColorStop(0.22, '#5e3618'); wood.addColorStop(0.44, '#9a5e2c'); wood.addColorStop(0.62, '#6a3d1c'); wood.addColorStop(0.86, '#2b160a'); wood.addColorStop(1, '#100703');
+
+    /* --- 木托（向右下延伸出画面） --- */
+    ctx.beginPath(); ctx.moveTo(-36, 30); ctx.lineTo(36, 30); ctx.quadraticCurveTo(62, 110, 74, 210); ctx.lineTo(86, 350); ctx.lineTo(-36, 350); ctx.quadraticCurveTo(-50, 200, -44, 96); ctx.closePath();
+    ctx.fillStyle = wood; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = 'rgba(18,8,3,0.42)'; ctx.lineWidth = 2.2;
+    for (var w = 0; w < 6; w++) { ctx.beginPath(); ctx.moveTo(-36 + w * 23, 350); ctx.quadraticCurveTo(-28 + w * 21, 180, -22 + w * 12, 32); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,190,120,0.2)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(56, 344); ctx.quadraticCurveTo(40, 190, 24, 36); ctx.stroke();
+    var sd = ctx.createLinearGradient(0, 150, 0, 350); sd.addColorStop(0, 'rgba(0,0,0,0)'); sd.addColorStop(1, 'rgba(0,0,0,0.52)');
+    ctx.fillStyle = sd; ctx.fillRect(-60, 150, 160, 200);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(0,0,0,0.72)'; ctx.lineWidth = 2.6; ctx.stroke();
+    // 托底金饰片
+    ctx.fillStyle = gg; rr(ctx, -34, 76, 70, 10, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.6; rr(ctx, -34, 76, 70, 10, 5); ctx.stroke();
+
+    /* --- 炮管（粗短，从机匣探出） --- */
+    ctx.beginPath(); ctx.moveTo(-31, -70); ctx.lineTo(31, -70); ctx.lineTo(35, 10); ctx.lineTo(36, 70); ctx.lineTo(-36, 70); ctx.lineTo(-35, 10); ctx.closePath();
+    var ig = ctx.createLinearGradient(-38, 0, 38, 0);
+    ig.addColorStop(0, '#07090d'); ig.addColorStop(0.16, '#2b313e'); ig.addColorStop(0.36, '#78849d'); ig.addColorStop(0.5, '#b3bfd8'); ig.addColorStop(0.6, '#5d6880'); ig.addColorStop(0.84, '#1f232d'); ig.addColorStop(1, '#06070a');
+    ctx.fillStyle = ig; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,0.32)'; ctx.fillRect(-14, -74, 6, 150);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(-23, -74, 3, 150);
+    ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(1, -74, 5, 150);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(19, -74, 4, 150);
+    // 炮口方向映下的橙红热光
+    var hg = ctx.createLinearGradient(0, -70, 0, 20);
+    hg.addColorStop(0, 'rgba(255,120,40,' + (0.42 * ember + 0.22 * kick) + ')'); hg.addColorStop(1, 'rgba(255,110,40,0)');
+    ctx.fillStyle = hg; ctx.fillRect(-38, -74, 76, 96);
+    // 下段暗部
+    var bd = ctx.createLinearGradient(0, 10, 0, 70); bd.addColorStop(0, 'rgba(0,0,0,0)'); bd.addColorStop(1, 'rgba(0,0,0,0.42)');
+    ctx.fillStyle = bd; ctx.fillRect(-38, 10, 76, 62);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(0,0,0,0.78)'; ctx.lineWidth = 2.4; ctx.stroke();
+
+    /* --- 金箍 x3 --- */
+    for (var bi2 = 0; bi2 < 3; bi2++) {
+      var by2 = bi2 === 0 ? 26 : (bi2 === 1 ? -18 : -52);
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
+      ctx.fillStyle = gg; rr(ctx, -39, by2, 78, 12, 5); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = 'rgba(0,0,0,0.62)'; ctx.lineWidth = 1.8; rr(ctx, -39, by2, 78, 12, 5); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,250,232,0.64)'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-33, by2 + 3.2); ctx.lineTo(33, by2 + 3.2); ctx.stroke();
+      ctx.fillStyle = 'rgba(42,24,6,0.5)'; ctx.fillRect(-37, by2 + 9.4, 74, 1.6);
+    }
+
+    /* --- 木护木（炮管两侧露出的木质侧板） --- */
+    for (var ws = -1; ws <= 1; ws += 2) {
+      ctx.save(); ctx.scale(ws, 1);
+      ctx.beginPath(); ctx.moveTo(26, -36); ctx.quadraticCurveTo(50, -30, 48, -4); ctx.quadraticCurveTo(52, 22, 40, 34); ctx.lineTo(28, 30); ctx.closePath();
+      var pg = ctx.createLinearGradient(28, 0, 52, 0);
+      pg.addColorStop(0, '#24120a'); pg.addColorStop(0.5, '#8e5528'); pg.addColorStop(0.78, '#c07c3e'); pg.addColorStop(1, '#4a2710');
+      ctx.fillStyle = pg; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,196,130,0.28)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(40, -28); ctx.quadraticCurveTo(46, 0, 40, 28); ctx.stroke();
+      ctx.restore();
+    }
+
+    /* --- 外扩炮口（上端喇叭口 + 金环 + 内壁余烬与球弹） --- */
+    ctx.beginPath(); ctx.moveTo(-35, -58); ctx.lineTo(35, -58); ctx.lineTo(52, -92); ctx.lineTo(-52, -92); ctx.closePath();
+    var mg = ctx.createLinearGradient(-52, 0, 52, 0);
+    mg.addColorStop(0, '#080a10'); mg.addColorStop(0.14, '#3a4152'); mg.addColorStop(0.34, '#8b97b2'); mg.addColorStop(0.5, '#c3cee6'); mg.addColorStop(0.66, '#707c96'); mg.addColorStop(0.86, '#272c38'); mg.addColorStop(1, '#06070a');
+    ctx.fillStyle = mg; ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-42, -88); ctx.lineTo(42, -88); ctx.stroke();
+    // 炮口金沿
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = gg; rr(ctx, -55, -100, 110, 13, 6); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(0,0,0,0.66)'; ctx.lineWidth = 2; rr(ctx, -55, -100, 110, 13, 6); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,250,232,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-47, -96.4); ctx.lineTo(47, -96.4); ctx.stroke();
+    ctx.fillStyle = 'rgba(42,24,6,0.55)'; ctx.fillRect(-52, -90, 104, 1.8);
+    // 炮口内孔（透视椭圆）：暗红内壁 + 余烬环
+    ctx.save(); ctx.shadowColor = 'rgba(255,110,40,' + (0.9 * ember) + ')'; ctx.shadowBlur = 18 + 14 * ember;
+    var bore = ctx.createRadialGradient(0, -106, 2, 0, -106, 36);
+    bore.addColorStop(0, 'rgba(255,206,120,' + (0.55 + 0.45 * ember) + ')'); bore.addColorStop(0.4, 'rgba(255,110,36,' + (0.5 + 0.4 * ember) + ')'); bore.addColorStop(0.78, 'rgba(70,20,8,0.95)'); bore.addColorStop(1, 'rgba(8,4,3,0.98)');
+    ctx.fillStyle = bore; ctx.beginPath(); ctx.ellipse(0, -106, 43, 11, 0, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -106, 43, 11, 0, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,180,100,' + (0.3 + 0.4 * ember) + ')'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.ellipse(0, -106, 34, 7.4, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+    // 内孔中露出的龙息弹头
+    if (loaded) {
+      ctx.save(); ctx.shadowColor = 'rgba(255,130,50,0.95)'; ctx.shadowBlur = 14;
+      var pg2 = ctx.createRadialGradient(-4, -111, 1, 0, -108, 15);
+      pg2.addColorStop(0, '#fff0c8'); pg2.addColorStop(0.35, '#ffb050'); pg2.addColorStop(0.75, '#d04a14'); pg2.addColorStop(1, '#5a1606');
+      ctx.fillStyle = pg2; ctx.beginPath(); ctx.ellipse(0, -108, 14, 7, 0, 0, TAU); ctx.fill(); ctx.restore();
+    }
+
+    /* --- 龙角（炮口两侧外卷的金角） --- */
+    for (var hs = -1; hs <= 1; hs += 2) {
+      ctx.save(); ctx.scale(hs, 1);
+      ctx.beginPath(); ctx.moveTo(42, -84); ctx.quadraticCurveTo(76, -92, 82, -128); ctx.quadraticCurveTo(70, -102, 48, -96); ctx.closePath();
+      var hg2 = ctx.createLinearGradient(42, -90, 82, -128);
+      hg2.addColorStop(0, '#fff0c8'); hg2.addColorStop(0.4, '#f0bf66'); hg2.addColorStop(0.8, '#96682a'); hg2.addColorStop(1, '#3e2a0e');
+      ctx.fillStyle = hg2; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.68)'; ctx.lineWidth = 2.2; ctx.stroke();
+      // 角根的分叉小刺
+      ctx.beginPath(); ctx.moveTo(46, -90); ctx.quadraticCurveTo(70, -84, 72, -60); ctx.quadraticCurveTo(62, -80, 44, -84); ctx.closePath();
+      ctx.fillStyle = hg2; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.62)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+    }
+    // 龙眼火晶（炮口金沿两侧）
+    for (var es = -1; es <= 1; es += 2) {
+      ctx.save(); ctx.shadowColor = 'rgba(255,120,40,' + (0.95 * ember) + ')'; ctx.shadowBlur = 14;
+      var eg2 = ctx.createRadialGradient(es * 32 - 2, -104, 1, es * 32, -102, 8);
+      eg2.addColorStop(0, '#fff2cc'); eg2.addColorStop(0.4, '#ffb24e'); eg2.addColorStop(0.82, '#d24c14'); eg2.addColorStop(1, '#5a1606');
+      ctx.fillStyle = eg2; ctx.beginPath(); ctx.arc(es * 32, -102, 7, 0, TAU); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = 'rgba(0,0,0,0.62)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(es * 32, -102, 7, 0, TAU); ctx.stroke();
+    }
+
+    /* --- 机匣 / 后膛块（金纹 + 龙息徽记） --- */
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5;
+    ctx.fillStyle = ig; rr(ctx, -52, 48, 104, 66, 15); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 2.6; rr(ctx, -52, 48, 104, 66, 15); ctx.stroke();
+    ctx.strokeStyle = 'rgba(222,234,255,0.42)'; ctx.lineWidth = 1.8; rr(ctx, -47, 53, 94, 56, 11); ctx.stroke();
+    // 金饰线
+    ctx.fillStyle = gg; rr(ctx, -40, 58, 80, 6, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(-40, 64, 80, 1.8);
+    // 龙息徽记：金菱形 + 橙红火晶 + 两侧龙翼纹
+    ctx.beginPath(); ctx.moveTo(0, 68); ctx.lineTo(17, 86); ctx.lineTo(0, 108); ctx.lineTo(-17, 86); ctx.closePath();
+    ctx.fillStyle = gg; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.62)'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.save(); ctx.shadowColor = 'rgba(255,120,40,' + (0.95 * ember) + ')'; ctx.shadowBlur = 12;
+    var dg = ctx.createRadialGradient(-2, 82, 1, 0, 86, 11);
+    dg.addColorStop(0, '#fff4d2'); dg.addColorStop(0.4, '#ffb452'); dg.addColorStop(0.82, '#d24c14'); dg.addColorStop(1, '#5a1606');
+    ctx.fillStyle = dg; ctx.beginPath(); ctx.moveTo(0, 75); ctx.lineTo(8, 86); ctx.lineTo(0, 98); ctx.lineTo(-8, 86); ctx.closePath(); ctx.fill(); ctx.restore();
+    for (var ws2 = -1; ws2 <= 1; ws2 += 2) {
+      ctx.strokeStyle = 'rgba(190,204,232,0.62)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ws2 * 26, 80); ctx.quadraticCurveTo(ws2 * 38, 86, ws2 * 40, 100); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ws2 * 26, 92); ctx.quadraticCurveTo(ws2 * 33, 95, ws2 * 33, 105); ctx.stroke();
+    }
+    // 铆钉
+    for (var rv = -1; rv <= 1; rv += 2) {
+      var rgg = ctx.createRadialGradient(rv * 34 - 1, 108, 0.4, rv * 34, 109, 5);
+      rgg.addColorStop(0, '#f2f7ff'); rgg.addColorStop(0.5, '#6a7690'); rgg.addColorStop(1, '#141823');
+      ctx.fillStyle = rgg; ctx.beginPath(); ctx.arc(rv * 34, 109, 4.2, 0, TAU); ctx.fill();
+    }
+    // 扳机护圈 + 扳机
+    ctx.strokeStyle = '#b89452'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-4, 114); ctx.quadraticCurveTo(-12, 140, 10, 146); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(-4, 114); ctx.quadraticCurveTo(-12, 140, 10, 146); ctx.stroke();
+    // 待机时炮口微微溢出火星（开火时更亮）
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (var mk = 0; mk < 4; mk++) {
+      var ma = t * (1.1 + mk * 0.23) + mk * 1.7, mr = 16 + 16 * ((t * 0.6 + mk * 0.37) % 1);
+      ctx.fillStyle = 'rgba(255,' + (150 + mk * 14) + ',80,' + (0.5 * ember * (1 - ((t * 0.6 + mk * 0.37) % 1))) + ')';
+      ctx.beginPath(); ctx.arc(Math.cos(ma * 1.3) * mr * 1.5, -110 - mr * 0.4, 2.4, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.restore();
+
+    /* --- 右手握持握把（机匣下方） --- */
+    var hw = rotLocal(tx, ty, rot, sc, 6, 148);
+    gripHand(ctx, hw.x, hw.y, rot + 0.08, sc * 1.06, 3);
+
+    var mz = rotLocal(tx, ty, rot, sc, 0, -104);
+    return { x: mz.x, y: mz.y, rot: rot };
+  }
+
+  /* 枪口焰（按武器调色板着色：手枪/霰弹暖橙、连弩冷银蓝、法杖雷弧、榴弹铳龙息） */
+  function muzzleFlash(ctx, m, amt, big, seed, pal, wk) {
     if (!m || amt < 0.04) return;
+    pal = pal || FLASH_PAL.warm;
     ctx.save();
     ctx.translate(m.x, m.y); ctx.rotate(m.rot);
     ctx.globalCompositeOperation = 'lighter';
     var s = (big ? 1.55 : 1.0) * (0.75 + 0.25 * amt);
-    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, 170 * s);
-    g.addColorStop(0, 'rgba(255,250,235,' + (0.95 * amt) + ')');
-    g.addColorStop(0.2, 'rgba(255,220,140,' + (0.8 * amt) + ')');
-    g.addColorStop(0.5, 'rgba(255,140,50,' + (0.36 * amt) + ')');
-    g.addColorStop(1, 'rgba(255,80,10,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 170 * s, 0, TAU); ctx.fill();
+    if (wk === 'mortar') s *= 1.2; else if (wk === 'staff') s *= 0.96; else if (wk === 'repeater') s *= 0.78;
+    var R = 170 * s;
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    g.addColorStop(0, rgba(pal.core, 0.95 * amt));
+    g.addColorStop(0.2, rgba(pal.mid, 0.8 * amt));
+    g.addColorStop(0.5, rgba(pal.outer, 0.36 * amt));
+    g.addColorStop(1, rgba(pal.edge, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
     // 星芒
     var n = big ? 7 : 5;
-    ctx.fillStyle = 'rgba(255,232,170,' + (0.85 * amt) + ')';
+    ctx.fillStyle = rgba(pal.star, 0.85 * amt);
     for (var i = 0; i < n; i++) {
       var a = (i / n) * TAU + seed * 1.7, len = (i % 2 ? 0.55 : 1) * (big ? 124 : 88) * s * (0.7 + 0.3 * amt);
       ctx.save(); ctx.rotate(a);
       ctx.beginPath(); ctx.moveTo(0, -7 * s); ctx.quadraticCurveTo(len * 0.5, -4 * s, len, 0); ctx.quadraticCurveTo(len * 0.5, 4 * s, 0, 7 * s); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
+    // 雷弧（法杖）：多道锯齿状蓝白电弧向外迸射
+    if (pal.arc) {
+      ctx.strokeStyle = rgba(pal.core, 0.9 * amt); ctx.lineWidth = 2.4 * Math.max(0.85, s);
+      ctx.lineJoin = 'miter'; ctx.lineCap = 'round';
+      ctx.shadowColor = rgba(pal.mid, 0.95); ctx.shadowBlur = 14;
+      var arcs = big ? 5 : 4;
+      for (var q = 0; q < arcs; q++) {
+        var ba = (q / arcs) * TAU + seed * 0.9 + 0.3;
+        var bl = (118 + 72 * ((q * 37 + seed * 13) % 5) / 5) * s * (0.7 + 0.3 * amt);
+        ctx.beginPath(); ctx.moveTo(Math.cos(ba) * 8, Math.sin(ba) * 8);
+        for (var st2 = 1; st2 <= 4; st2++) {
+          var rr3 = bl * st2 / 4, ja = (st2 % 2 ? 0.22 : -0.2) * ((q + st2) % 2 ? 1 : -1);
+          ctx.lineTo(Math.cos(ba + ja) * rr3, Math.sin(ba + ja) * rr3);
+        }
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    }
     // 核心白热
-    ctx.fillStyle = 'rgba(255,255,245,' + (0.9 * amt) + ')';
+    ctx.fillStyle = rgba(pal.hot, 0.9 * amt);
     ctx.beginPath(); ctx.ellipse(0, 0, 20 * s, 11 * s, 0, 0, TAU); ctx.fill();
     ctx.restore();
   }
@@ -533,7 +1189,7 @@
       // 拾取物
       for (var pi = 0; pi < lvl.pickups.length; pi++) {
         var it = lvl.pickups[pi]; if (!it.alive) continue;
-        ctx.fillStyle = it.kind === 'health' ? 'rgba(255,110,110,0.95)' : it.kind === 'key' ? 'rgba(255,215,110,0.95)' : it.kind === 'shotgun' ? 'rgba(150,200,255,0.95)' : 'rgba(230,220,180,0.9)';
+        ctx.fillStyle = it.kind === 'health' ? 'rgba(255,110,110,0.95)' : it.kind === 'key' ? 'rgba(255,215,110,0.95)' : it.kind === 'shotgun' ? 'rgba(150,200,255,0.95)' : it.kind === 'repeater' ? 'rgba(220,236,255,0.97)' : it.kind === 'staff' ? 'rgba(110,150,255,0.97)' : it.kind === 'mortar' ? 'rgba(255,150,70,0.97)' : it.kind === 'ammo' ? 'rgba(190,200,150,0.9)' : 'rgba(230,220,180,0.9)';
         ctx.beginPath(); ctx.arc(it.x * cs, it.y * cs, cs * 0.2, 0, TAU); ctx.fill();
       }
     }
@@ -560,14 +1216,18 @@
     var muzzle = null;
     var wk = (p.pendingWeapon && p.switchT < 0.14) ? p.pendingWeapon : p.weapon;
     if (wk === 'shotgun') muzzle = drawShotgun(ctx, p, LW, LH);
+    else if (wk === 'repeater') muzzle = drawRepeater(ctx, p, LW, LH);
+    else if (wk === 'staff') muzzle = drawStaff(ctx, p, LW, LH);
+    else if (wk === 'mortar') muzzle = drawMortar(ctx, p, LW, LH);
     else muzzle = drawPistol(ctx, p, LW, LH);
-    if (muzzle && p.flash > 0.04 && (p.pendingWeapon === null)) muzzleFlash(ctx, muzzle, p.flash, wk === 'shotgun', Math.floor(game.time * 47) % 7);
+    var wcol = WCOL[wk] || WCOL.pistol;
+    if (muzzle && p.flash > 0.04 && (p.pendingWeapon === null)) muzzleFlash(ctx, muzzle, p.flash, wk === 'shotgun' || wk === 'mortar' || wk === 'staff', Math.floor(game.time * 47) % 7, flashPalFor(wk), wk);
 
     /* ---------- 2. 屏幕边缘光影（枪口暖光 + 常驻暗角） ---------- */
     if (p.flash > 0.03) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       var fg = ctx.createRadialGradient(LW * 0.55, LH * 1.02, 40, LW * 0.55, LH * 1.02, LH * 0.95);
-      fg.addColorStop(0, 'rgba(255,190,110,' + (0.34 * p.flash) + ')'); fg.addColorStop(0.5, 'rgba(255,140,60,' + (0.12 * p.flash) + ')'); fg.addColorStop(1, 'rgba(255,100,30,0)');
+      fg.addColorStop(0, 'rgba(' + wcol.edge.join(',') + ',' + (0.34 * p.flash) + ')'); fg.addColorStop(0.5, 'rgba(' + wcol.edge2.join(',') + ',' + (0.12 * p.flash) + ')'); fg.addColorStop(1, 'rgba(' + wcol.edge2.join(',') + ',0)');
       ctx.fillStyle = fg; ctx.fillRect(0, 0, LW, LH);
       ctx.restore();
     }
@@ -728,50 +1388,70 @@
     ctx.restore();
     rr(ctx, bx2 + 0.5, by2 + 0.5, bw2 - 1, bh2 - 1, bh2 / 2); ctx.strokeStyle = 'rgba(255,190,180,0.4)'; ctx.lineWidth = 1; ctx.stroke();
 
-    /* ---------- 8. 右下：武器面板 ---------- */
-    var wx = LW - hw - 26, wy = LH - hh - 24;
-    var wkCur = WEAPONS()[p.weapon];
-    var isShot = p.weapon === 'shotgun';
-    glass(ctx, wx, wy, hw, hh, 20, isShot ? '255,180,110' : '110,200,255');
-    var ammoNow = isShot ? p.shells : p.pistolAmmo, ammoMax = isShot ? p.maxShells : p.maxPistol;
-    // 弹药大数字
+    /* ---------- 8. 右下：武器面板（五格武器 + 弹药） ---------- */
+    var pw3 = 398, wx = LW - pw3 - 26, wy = LH - hh - 24;
+    var wmap = WEAPONS();
+    var curKey = p.weapon || 'pistol';
+    var wkCur = wmap[curKey] || wmap.pistol || { name: '', ammoKey: 'pistolAmmo', maxKey: 'maxPistol', chip: '' };
+    var wc = WCOL[curKey] || WCOL.pistol;
+    glass(ctx, wx, wy, pw3, hh, 20, wc.accent);
+    var ammoNow = p[wkCur.ammoKey] || 0, ammoMax = p[wkCur.maxKey] || 0;
+    var lowAmmo = ammoNow <= Math.max(1, Math.ceil(ammoMax * 0.12));
+    // 武器名（顶部左侧，与右侧武器格留出间隔）
     ctx.save();
-    ctx.shadowColor = ammoNow <= 3 ? 'rgba(255,80,60,0.9)' : (isShot ? 'rgba(255,170,90,0.55)' : 'rgba(110,200,255,0.55)'); ctx.shadowBlur = 16;
-    text(ctx, (ammoNow < 10 ? '0' : '') + ammoNow, wx + 22, wy + 62, 36, ammoNow <= 3 ? '#ff9c8c' : '#f8fbff', 800, 'left');
+    ctx.shadowColor = wc.chipGlow; ctx.shadowBlur = 8;
+    text(ctx, wkCur.name, wx + 24, wy + 23, 13.5, wc.name, 700, 'left');
     ctx.restore();
-    text(ctx, '/ ' + ammoMax, wx + 82, wy + 62, 14, 'rgba(190,200,225,0.75)', 600, 'left');
-    /* 武器名单独占顶部一行，与下方大数字留出间距 */
-    text(ctx, wkCur.name, wx + 24, wy + 23, 13, isShot ? '#ffcf9a' : '#a9dcff', 700, 'left');
-    // 武器切换标签
-    var chips = [{ k: '1', n: '手枪', on: !isShot, own: true }, { k: '2', n: '霰弹', on: isShot, own: p.hasShotgun }];
-    for (var ci = 0; ci < 2; ci++) {
-      var ch = chips[ci], chx = wx + 168 + ci * 74, chy = wy + 24, cw = 68, chh = 25;
+    // 五格武器切换标签（1 手枪 … 5 榴弹）
+    var order = RB.WEAPON_ORDER || ['pistol', 'shotgun', 'repeater', 'staff', 'mortar'];
+    var chipW = 52, chipH = 24, chipGap = 4, chipX0 = wx + pw3 - 16 - (order.length * chipW + (order.length - 1) * chipGap), chipY = wy + 9;
+    for (var ci = 0; ci < order.length; ci++) {
+      var ck = order[ci], cd = wmap[ck] || {}, chx = chipX0 + ci * (chipW + chipGap);
+      var on = ck === curKey;
+      var own = RB.ownsWeapon ? RB.ownsWeapon(p, ck) : true;
+      var ccol = WCOL[ck] || WCOL.pistol;
+      var label = (cd.slot || (ci + 1)) + ' ' + (cd.chip || '');
       ctx.save();
-      rr(ctx, chx, chy, cw, chh, 13);
-      if (ch.on) {
-        ctx.shadowColor = isShot ? 'rgba(255,170,90,0.7)' : 'rgba(110,200,255,0.7)'; ctx.shadowBlur = 12;
-        var cg = ctx.createLinearGradient(chx, chy, chx, chy + chh);
-        if (isShot) { cg.addColorStop(0, 'rgba(255,196,120,0.95)'); cg.addColorStop(1, 'rgba(196,110,40,0.95)'); }
-        else { cg.addColorStop(0, 'rgba(140,215,255,0.95)'); cg.addColorStop(1, 'rgba(50,120,210,0.95)'); }
+      rr(ctx, chx, chipY, chipW, chipH, 8);
+      if (on) {
+        ctx.shadowColor = ccol.chipGlow; ctx.shadowBlur = 11;
+        var cg = ctx.createLinearGradient(chx, chipY, chx, chipY + chipH);
+        cg.addColorStop(0, ccol.chip0); cg.addColorStop(1, ccol.chip1);
         ctx.fillStyle = cg; ctx.fill();
         ctx.shadowBlur = 0;
-        text(ctx, ch.k + ' ' + ch.n, chx + cw / 2, chy + 18, 12.5, '#0a1220', 800, 'center', false);
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1; rr(ctx, chx + 0.5, chipY + 0.5, chipW - 1, chipH - 1, 8); ctx.stroke();
+        text(ctx, label, chx + chipW / 2, chipY + 16.5, 11.5, '#0a1220', 800, 'center', false);
       } else {
-        ctx.fillStyle = ch.own ? 'rgba(60,70,95,0.6)' : 'rgba(30,34,46,0.55)'; ctx.fill();
-        ctx.strokeStyle = ch.own ? 'rgba(170,190,230,0.45)' : 'rgba(120,130,160,0.25)'; ctx.lineWidth = 1; ctx.stroke();
-        text(ctx, ch.k + ' ' + ch.n, chx + cw / 2, chy + 18, 12.5, ch.own ? 'rgba(214,224,245,0.9)' : 'rgba(150,160,185,0.45)', 600, 'center', false);
+        ctx.fillStyle = own ? 'rgba(58,68,94,0.62)' : 'rgba(26,30,42,0.5)'; ctx.fill();
+        ctx.strokeStyle = own ? 'rgba(170,190,230,0.42)' : 'rgba(120,130,160,0.22)'; ctx.lineWidth = 1; ctx.stroke();
+        text(ctx, label, chx + chipW / 2, chipY + 16.5, 11.5, own ? 'rgba(214,224,245,0.9)' : 'rgba(146,156,182,0.42)', 600, 'center', false);
       }
       ctx.restore();
     }
+    // 弹药大数字
+    var ammoStr = (ammoNow < 10 ? '0' : '') + ammoNow;
+    ctx.save();
+    ctx.shadowColor = lowAmmo ? 'rgba(255,80,60,0.9)' : wc.chipGlow; ctx.shadowBlur = 16;
+    text(ctx, ammoStr, wx + 22, wy + 65, 36, lowAmmo ? '#ff9c8c' : '#f8fbff', 800, 'left');
+    ctx.restore();
+    text(ctx, '/ ' + ammoMax, wx + 22 + ammoStr.length * 20 + 6, wy + 65, 14, 'rgba(190,200,225,0.75)', 600, 'left');
+    // 弹药名称（右侧对齐，与小字 / 上限 同行）
+    text(ctx, wkCur.ammoName || '', wx + pw3 - 16, wy + 62, 12, 'rgba(200,212,238,0.62)', 600, 'right');
     // 弹药条
-    var abx = wx + 150, abw = 146, aby = wy + 68, abh = 7;
+    var abx = wx + 150, abw = pw3 - 150 - 16, aby = wy + 69, abh = 7;
     rr(ctx, abx, aby, abw, abh, abh / 2); ctx.fillStyle = 'rgba(10,14,22,0.9)'; ctx.fill();
+    var aratio = clamp(ammoNow / Math.max(1, ammoMax), 0, 1);
     ctx.save(); rr(ctx, abx, aby, abw, abh, abh / 2); ctx.clip();
     var ag2 = ctx.createLinearGradient(abx, aby, abx, aby + abh);
-    if (isShot) { ag2.addColorStop(0, '#ffd28a'); ag2.addColorStop(1, '#c06a1c'); } else { ag2.addColorStop(0, '#9fe0ff'); ag2.addColorStop(1, '#2b78d0'); }
-    ctx.fillStyle = ag2; ctx.fillRect(abx, aby, abw * clamp(ammoNow / ammoMax, 0, 1), abh);
-    ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(abx, aby + 1.2, abw * clamp(ammoNow / ammoMax, 0, 1), 2);
+    ag2.addColorStop(0, wc.bar0); ag2.addColorStop(1, wc.bar1);
+    ctx.shadowColor = lowAmmo ? 'rgba(255,80,50,0.85)' : wc.glow; ctx.shadowBlur = 9;
+    ctx.fillStyle = ag2; ctx.fillRect(abx, aby, abw * aratio, abh);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,0.32)'; ctx.fillRect(abx, aby + 1.2, abw * aratio, 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    for (var tk2 = 1; tk2 < 4; tk2++) ctx.fillRect(abx + abw * tk2 / 4 - 0.8, aby, 1.6, abh);
     ctx.restore();
+    rr(ctx, abx + 0.5, aby + 0.5, abw - 1, abh - 1, abh / 2); ctx.strokeStyle = 'rgba(210,224,250,0.34)'; ctx.lineWidth = 1; ctx.stroke();
 
     /* ---------- 9. 消息（左中下） ---------- */
     var mlist = game.msg;

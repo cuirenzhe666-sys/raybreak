@@ -89,6 +89,24 @@
     setTimeout(function () { self._noise(0.07, { type: 'bandpass', f0: 1400, q: 2, vol: 0.3 }); }, 330);
     setTimeout(function () { self._noise(0.09, { type: 'bandpass', f0: 900, q: 2, vol: 0.34 }); self._tone('square', 200, 140, 0.05, 0.12, { lp: 900 }); }, 520);
   };
+  Audio2.prototype.repeater = function () {
+    this._tone('triangle', 520, 210, 0.07, 0.42, { lp: 2600 });
+    this._tone('sawtooth', 1500, 500, 0.035, 0.16, { lp: 3600 });
+    this._noise(0.06, { type: 'bandpass', f0: 2600, f1: 900, q: 1.6, vol: 0.34 });
+  };
+  Audio2.prototype.staff = function () {
+    this._noise(0.34, { type: 'bandpass', f0: 2400, f1: 520, q: 1.2, vol: 0.6 });
+    this._tone('sawtooth', 1240, 180, 0.28, 0.3, { lp: 3000 });
+    this._tone('square', 620, 90, 0.18, 0.26, { lp: 1800, delay: 0.02 });
+    this._tone('sine', 90, 38, 0.34, 0.5);
+    this._noise(0.06, { type: 'highpass', f0: 4200, vol: 0.4 });
+  };
+  Audio2.prototype.mortar = function () {
+    this._noise(0.3, { type: 'lowpass', f0: 1500, f1: 220, q: 0.6, vol: 0.85 });
+    this._tone('sine', 150, 46, 0.26, 0.8);
+    this._tone('square', 96, 52, 0.16, 0.28, { lp: 420 });
+    this._noise(0.08, { type: 'highpass', f0: 2800, vol: 0.32 });
+  };
   Audio2.prototype.empty = function () {
     this._tone('square', 1300, 900, 0.04, 0.14, { lp: 3000 });
     this._noise(0.04, { type: 'bandpass', f0: 2400, q: 3, vol: 0.2 });
@@ -145,6 +163,9 @@
     if (kind === 'health') { this._tone('sine', 520, 780, 0.12, 0.22); this._tone('sine', 780, 1040, 0.16, 0.2, { delay: 0.09 }); }
     else if (kind === 'key') { this._tone('triangle', 880, 1320, 0.14, 0.26); this._tone('triangle', 1320, 1760, 0.22, 0.22, { delay: 0.1 }); }
     else if (kind === 'shotgun') { this._tone('triangle', 330, 660, 0.12, 0.25); this._noise(0.1, { type: 'bandpass', f0: 1600, q: 2, vol: 0.25, delay: 0.1 }); }
+    else if (kind === 'repeater') { this._tone('triangle', 392, 784, 0.1, 0.24); this._tone('triangle', 587, 1175, 0.14, 0.2, { delay: 0.08 }); this._noise(0.08, { type: 'highpass', f0: 3200, vol: 0.2, delay: 0.05 }); }
+    else if (kind === 'staff') { this._tone('sine', 240, 720, 0.22, 0.24); this._tone('sawtooth', 480, 1440, 0.2, 0.14, { lp: 2600, delay: 0.06 }); this._noise(0.16, { type: 'bandpass', f0: 1800, f1: 3600, q: 2, vol: 0.2, delay: 0.05 }); }
+    else if (kind === 'mortar') { this._tone('triangle', 262, 524, 0.12, 0.26); this._tone('square', 131, 196, 0.16, 0.14, { lp: 700, delay: 0.05 }); this._noise(0.14, { type: 'lowpass', f0: 900, vol: 0.3, delay: 0.04 }); }
     else { this._noise(0.07, { type: 'bandpass', f0: 1500, q: 2, vol: 0.3 }); this._tone('square', 260, 180, 0.06, 0.14, { lp: 1200 }); }
   };
   Audio2.prototype.doorOpen = function () {
