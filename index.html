@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Raybreak — 3D 地牢射击</title>
+<meta name="description" content="Raybreak：从零手写的 3D 地牢第一人称射击游戏。纯静态、零依赖、零图片资源。">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" aria-label="Raybreak 游戏画面"></canvas>
+
+  <!-- 左上角水印 -->
+  <div class="watermark" id="watermark">本项目由崔仁哲开发</div>
+
+  <!-- 触摸控制 -->
+  <div id="touch" class="touch" aria-hidden="true">
+    <div id="stick" class="stick"><div id="knob" class="knob"></div></div>
+    <div class="tbtns">
+      <button id="btnE" class="tbtn tbtn-e" type="button">E</button>
+      <button id="btnSw" class="tbtn tbtn-sw" type="button">切枪</button>
+      <button id="btnFire" class="tbtn tbtn-fire" type="button">开火</button>
+    </div>
+  </div>
+
+  <!-- 界面层 -->
+  <div id="overlay" class="overlay">
+
+    <section class="screen show" id="scr-loading">
+      <div class="loading-box">
+        <div class="spinner"></div>
+        <p class="loading-text">正在锻造材质与怪物…</p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-title">
+      <div class="title-wrap">
+        <div class="title-glow"></div>
+        <div class="logo-sub">RAYBREAK</div>
+        <h1 class="logo">深渊回廊</h1>
+        <div class="title-rule" aria-hidden="true"><i></i></div>
+        <p class="tagline">从零手写的 3D 地牢第一人称射击 · 纯静态 · 零引擎 · 零图片</p>
+        <ul class="title-feats" aria-hidden="true">
+          <li><b>三层</b> 地牢探索</li>
+          <li><b>三类</b> 地牢魔物</li>
+          <li><b>原生</b> 分辨率渲染</li>
+        </ul>
+        <div class="title-actions">
+          <button class="btn btn-primary" id="btn-start" type="button"><span>开始游戏</span></button>
+          <button class="btn" id="btn-help" type="button"><span>操作说明</span></button>
+          <button class="btn" id="btn-settings" type="button"><span>设置</span></button>
+        </div>
+        <p class="title-best" id="title-best"></p>
+        <p class="title-tip">点击「开始游戏」后鼠标将被锁定用于瞄准 · 随时按 <kbd>Esc</kbd> 暂停</p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-help">
+      <div class="card help-card">
+        <h2>操作说明</h2>
+        <div class="help-grid">
+          <div class="help-col">
+            <h3>按键</h3>
+            <div class="keys">
+              <div class="keyrow"><div class="keycaps"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><span>移动 / 侧移（<kbd>Shift</kbd> 疾跑）</span></div>
+              <div class="keyrow"><div class="keycaps"><kbd>鼠标</kbd></div><span>转动视角（点击画面锁定鼠标）</span></div>
+              <div class="keyrow"><div class="keycaps"><kbd>左键</kbd></div><span>开火（手枪可按住连发）</span></div>
+              <div class="keyrow"><div class="keycaps"><kbd>E</kbd></div><span>开门 / 用钥匙开锁 / 进入传送门</span></div>
+              <div class="keyrow"><div class="keycaps"><kbd>1</kbd><kbd>2</kbd><kbd>滚轮</kbd></div><span>切换 符文手枪 / 双管霰弹枪</span></div>
+              <div class="keyrow"><div class="keycaps"><kbd>Tab</kbd></div><span>按住查看整层地图</span></div>
+              <div class="keyrow"><div class="keycaps"><kbd>←</kbd><kbd>→</kbd></div><span>键盘转向</span></div>
+              <div class="keyrow"><div class="keycaps"><kbd>Esc</kbd></div><span>暂停 / 继续</span></div>
+            </div>
+          </div>
+          <div class="help-col">
+            <h3>生存要点</h3>
+            <ul class="tips">
+              <li><b>亡灵骑士</b> 举剑近战——保持距离，用手枪点射头部方向。</li>
+              <li><b>秘法术士</b> 会拉开距离投掷火球，靠近后用霰弹枪压制。</li>
+              <li><b>深渊领主</b> 血厚力沉，避开它的扇形火球齐射，绕柱走位。</li>
+              <li>第二层的锁门需要先在右侧大厅深处找到 <b>黄铜钥匙</b>。</li>
+              <li>火把会照亮周围的墙面与地面——光影是最可靠的路标。</li>
+            </ul>
+            <div class="help-note">
+              <span class="help-note-t">小提示</span>
+              霰弹枪贴脸伤害最高；打空弹药会自动切换到另一把武器。
+            </div>
+          </div>
+        </div>
+        <div class="card-actions"><button class="btn btn-primary" id="btn-help-back" type="button"><span>返回</span></button></div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-settings">
+      <div class="card card-narrow">
+        <h2>设置</h2>
+        <div class="setting">
+          <label for="set-quality">渲染画质</label>
+          <select id="set-quality">
+            <option value="low">低 — 50% 分辨率 · 流畅优先</option>
+            <option value="mid">中 — 75% 分辨率 · 均衡</option>
+            <option value="high">高 — 原生分辨率 · 细腻画面（推荐）</option>
+          </select>
+        </div>
+        <div class="setting">
+          <label for="set-sens">鼠标灵敏度 <output id="out-sens">1.00</output></label>
+          <input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" value="1">
+        </div>
+        <div class="setting">
+          <label for="set-vol">音效音量 <output id="out-vol">70%</output></label>
+          <input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.7">
+        </div>
+        <p class="setting-note">画质切换会立即生效；设置会保存在本机浏览器中。</p>
+        <div class="card-actions"><button class="btn btn-primary" id="btn-settings-back" type="button"><span>返回</span></button></div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-pause">
+      <div class="card card-narrow">
+        <h2>已暂停</h2>
+        <p class="card-sub" id="pause-sub"></p>
+        <div class="card-actions col">
+          <button class="btn btn-primary" id="btn-resume" type="button"><span>继续游戏</span></button>
+          <button class="btn" id="btn-restart-level" type="button"><span>重新开始本层</span></button>
+          <button class="btn" id="btn-pause-settings" type="button"><span>设置</span></button>
+          <button class="btn btn-ghost" id="btn-quit" type="button"><span>返回标题</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-dead">
+      <div class="card card-narrow danger">
+        <h2>你倒下了</h2>
+        <p class="card-sub" id="dead-sub"></p>
+        <div class="stats" id="dead-stats"></div>
+        <div class="card-actions col">
+          <button class="btn btn-primary btn-danger" id="btn-retry" type="button"><span>重新挑战本层</span></button>
+          <button class="btn btn-ghost" id="btn-dead-quit" type="button"><span>返回标题</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-clear">
+      <div class="card card-narrow">
+        <div class="eyebrow">关卡完成</div>
+        <h2 id="clear-title">第一层 · 石廊</h2>
+        <div class="stats" id="clear-stats"></div>
+        <div class="card-actions col">
+          <button class="btn btn-primary" id="btn-next" type="button"><span>进入下一层</span></button>
+          <button class="btn btn-ghost" id="btn-clear-quit" type="button"><span>返回标题</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-victory">
+      <div class="card card-narrow gold">
+        <div class="eyebrow">深渊已破</div>
+        <h2>通关！</h2>
+        <p class="card-sub">你击败了深渊领主，走出了回廊。</p>
+        <div class="stats" id="victory-stats"></div>
+        <p class="title-best" id="victory-best"></p>
+        <div class="card-actions col">
+          <button class="btn btn-primary btn-gold" id="btn-again" type="button"><span>再来一局</span></button>
+          <button class="btn btn-ghost" id="btn-victory-quit" type="button"><span>返回标题</span></button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script src="js/levels.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/models.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
